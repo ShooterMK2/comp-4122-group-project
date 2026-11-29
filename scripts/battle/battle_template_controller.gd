@@ -48,10 +48,12 @@ func _ready() -> void:
 	var terrain := TerrainSystem.compose(
 			RunState.pending_primary_terrain, RunState.pending_secondary_terrain)
 	state = BattleState.new(encounter, terrain)
-	_terrain_label.text = "TERRAIN: %s  |  %s" % [
-		state.terrain.display_name, state.terrain.description().replace("\n", "  ")]
+	state.board = board
+	state.encounter_tier = RunState.pending_encounter_tier
+	_update_terrain_label()
 	_battlefield.setup(state)
 	_io.board_view.bind(board, _fragment_at)
+
 	_deadlock.visible = false
 	_level_up_modal = LevelUpModalScript.new()
 	add_child(_level_up_modal)
@@ -162,17 +164,22 @@ func _run_enemy_actor(actor: int) -> bool:        # returns false if the battle 
 	return true
 
 func _enemy_will_cast(i: int) -> bool:
-	return not state.enemies[i].is_broken() \
-		and state.enemies[i].get_status(StatusTypes.Status.FREEZE) <= 0 \
-		and EnemyIntentSystem.pick_skill(state.enemy_defs[i], state.turn) != null
+	if state.enemies[i].is_broken() \
+			or state.enemies[i].get_status(StatusTypes.Status.FREEZE) > 0:
+		return false
+	var intent := EnemyScriptedAi.get_intent(state, i)
+	return str(intent.get("name", "")) != "Stands still"
 
 func _show_enemy_prompt(i: int) -> void:
-	var skill := EnemyIntentSystem.pick_skill(state.enemy_defs[i], state.turn)
+	var intent := EnemyScriptedAi.get_intent(state, i)
 	var caster := state.enemies[i]
-	var hit := caster if skill.target_kind == SkillDefinition.TargetKind.SELF else state.player
-	%PromptTitle.text = "%s uses %s" % [caster.display_name, skill.display_name]
+	var skill: SkillDefinition = intent.get("skill", null)
+	var hit := state.player
+	if skill != null and skill.target_kind != SkillDefinition.TargetKind.HOSTILE:
+		hit = SkillResolver.resolve_target(skill, caster, state.player, state)
+	%PromptTitle.text = "%s uses %s" % [caster.display_name, str(intent.get("name", "?"))]
 	%PromptTarget.text = "Hits: %s" % hit.display_name
-	%PromptHint.text = ""
+	%PromptHint.text = str(intent.get("kind", ""))
 	%PromptCancel.visible = false
 	_prompt.visible = true
 	%PromptConfirm.grab_focus()
@@ -262,15 +269,24 @@ func _finish(won: bool) -> void:
 		RunState.grant_battle_xp(state.enemy_defs)
 		var battle_xp := RunState.last_battle_xp
 		var zone_xp := 0
+		var gold_bonus := 0
+		if state.encounter_tier == &"elite":
+			gold_bonus = RunConfig.ELITE_VICTORY_GOLD
+		elif state.encounter_tier == &"boss":
+			gold_bonus = RunConfig.BOSS_VICTORY_GOLD
+		if gold_bonus > 0:
+			RunState.add_gold(gold_bonus)
 		if was_finale:
 			RunState.claim_zone_exit_xp()
 			zone_xp = RunState.last_zone_bonus_xp
 		xp_line = "  |  +%d XP (Lv %d)" % [battle_xp + zone_xp, RunState.player_level]
+		if gold_bonus > 0:
+			xp_line += "  |  +%d gold" % gold_bonus
 		if RunState.has_pending_level_ups():
 			xp_line += "  |  level-up(s) pending"
 		if was_finale:
-			stats = "ZONE CLEARED\nBattle XP: +%d\nZone clear bonus: +%d\nTotal: +%d\nRounds: %d" % [
-				battle_xp, zone_xp, battle_xp + zone_xp, state.turn]
+			stats = "ZONE CLEARED\nBattle XP: +%d\nZone clear bonus: +%d\nGold: +%d\nTotal XP: +%d\nRounds: %d" % [
+				battle_xp, zone_xp, gold_bonus, battle_xp + zone_xp, state.turn]
 		else:
 			stats = "Rounds: %d%s" % [state.turn, xp_line]
 	_sync_run_after_battle()
@@ -599,11 +615,18 @@ func _refresh_all() -> void:
 	_battlefield.refresh(state, can_ultimate)
 	_round_label.text = "Round %d" % state.turn
 	_order_label.text = _order_text()
+	_update_terrain_label()
 	_refresh_board()
 	_refresh_hand()
 	_refresh_spells()
 	_io.set_cast_enabled(not state.over and not _casting and _awaiting_enemy < 0)
 	_refresh_detail()
+
+func _update_terrain_label() -> void:
+	if _terrain_label == null or state == null or state.terrain == null:
+		return
+	_terrain_label.text = "TERRAIN: %s  |  %s" % [
+		state.terrain.display_name, state.terrain.description().replace("\n", "  ")]
 
 func _refresh_board() -> void:
 	_io.board_view.outlined = _outlined
@@ -663,7 +686,7 @@ func _refresh_detail() -> void:
 	var subject: CombatantState = state.player if on_player else state.enemies[idx]
 	var data := {"role": "YOU" if on_player else "TARGET"}
 	if not on_player:
-		var intent := EnemyIntentSystem.get_intent(state.enemy_defs[idx], state.turn)
+		var intent := EnemyScriptedAi.get_intent(state, idx)
 		data["intent"] = str(intent["name"])
 		if board.filled_count() > 0:
 			data["basic_tiles"] = board.filled_count()

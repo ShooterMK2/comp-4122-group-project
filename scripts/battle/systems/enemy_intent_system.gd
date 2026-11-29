@@ -2,13 +2,15 @@ class_name EnemyIntentSystem
 extends RefCounted
 
 static func pick_skill(def: EnemyDefinition, turn: int) -> SkillDefinition:
-	if def.skills.is_empty():
+	if def == null or def.skills.is_empty():
 		return null
 	return def.skills[(maxi(turn, 1) - 1) % def.skills.size()]
 
 # {"name", "kind", "damage", "heal", "skill"}
 static func get_intent(def: EnemyDefinition, turn: int) -> Dictionary:
-	var skill := pick_skill(def, turn)
+	return get_intent_from_skill(pick_skill(def, turn))
+
+static func get_intent_from_skill(skill: SkillDefinition) -> Dictionary:
 	if skill == null:
 		return {"name": "Stands still", "kind": "", "damage": 0, "heal": 0, "skill": null}
 	var damage := 0

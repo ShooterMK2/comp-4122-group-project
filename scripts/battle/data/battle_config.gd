@@ -93,6 +93,7 @@ const DUMMY_HEAL_PER_TURN := 10    # Mend: HP a dummy heals on each of its actio
 const SHIELD_DAMAGE_REDUCTION := 0.40 # Shield reduces one incoming attack by 40%
 
 # ---------- Enemy skill attack tiers (ATK-only) ----------
+const SKILL_ATTACK_POWER_VERY_LIGHT := 1
 const SKILL_ATTACK_POWER_LIGHT := 2
 const SKILL_ATTACK_POWER_MEDIUM := 4
 const SKILL_ATTACK_POWER_HEAVY := 7
@@ -109,4 +110,18 @@ const AILMENT_SLOW_MULTIPLIER := 0.70     # effective Speed while Slowed
 const AILMENT_SLOW_DEFAULT_TURNS := 3
 const AILMENT_EXPOSE_MULTIPLIER := 1.30   # incoming damage while Exposed
 const AILMENT_EXPOSE_DEFAULT_TURNS := 3
+const AILMENT_SCORCH_MAX_HP_FRACTION := 0.05  # Scorch: 5% max HP per tick
+const AILMENT_SCORCH_DEFAULT_TURNS := 3
 const SKILL_STAT_MOD_TURNS_DEFAULT := 3
+
+# ---------- Elite / Boss intervals (own action counts) ----------
+const KNIGHT_ULT_INTERVAL := 8
+const SOLDIER_HEAL_INTERVAL := 10
+const SOLDIER_HEAL_KNIGHT_FRACTION := 0.05
+const KNIGHT_ULT_MISSING_SOLDIER_PENALTY := 0.25
+const BOSS_ULT_INTERVAL := 13
+const BOSS_TERRAIN_INTERVAL := 9
+const BOSS_HP_PHASE_INTERVAL := 6
+const BOSS_HP_PHASE_THRESHOLD := 0.25
+const BOSS_BOARD_LOCK_COUNT := 2
+const BOSS_TERRAIN_PLAYER_HEAL_FRACTION := 0.10

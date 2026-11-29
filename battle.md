@@ -14,7 +14,8 @@ the playable Godot battle prototype. It describes the implementation, not planne
 | Victory | All enemies reach 0 HP |
 | Defeat | Player reaches 0 HP |
 | Minor encounters | 2–3 from primary-terrain pool (`MinorEnemyLibrary`); kind repeats allowed |
-| Elite / Boss map | Nodes `8_0` / `12_0`; Wooden Dummy placeholders until real content |
+| Elite map (`8_0` / event) | **Noble Knight** + Soldiers I–III (Desert band Lv 12–16); +40 gold on win |
+| Boss map (`12_0`) | **Inferno Being** alone (Volcano band Lv 16–20); +100 gold on win |
 | Karma fight | 2–3 **Human Bandit** at current primary terrain level band |
 | Player defaults | 100 HP, 5 ATK, 3 DEF, 4 SPD |
 | Level-up | Guaranteed MAX HP + 2 distinct random ATK/DEF/SPD, then 1-of-3 non-stat offer |
@@ -69,19 +70,20 @@ Start round
 8. Press **Cast** to resolve queued spells, then one basic board attack if
    occupied tiles remain.
 9. Apply end-of-turn Burn, Decay, Chill, then enemy-ailment ticks (Poison,
-   then ailment duration countdown).
+   Scorch, then ailment duration countdown).
 10. Finish the player's action and continue the round.
 
 ## 3. Fragments, board, and spell matching
 
 | Rule | Behaviour |
 |---|---|
-| Placement | A fragment must be fully inside the board |
+| Placement | A fragment must be fully inside the board; locked cells block place |
 | Collision | A fragment cannot overlap an occupied cell |
 | Rotation | Clockwise with `R` or right-click |
-| Matching | Tests possible anchors and rotations |
+| Matching | Tests possible anchors and rotations; locked cells are skipped |
 | Universal tile | Can satisfy elemental requirements under the matcher rules |
 | Matched cells | Removed from the board and added to the spell queue |
+| Board locks | Boss ult locks 2 cells; unlocks when the boss becomes Broken |
 | Unmatched cells | Remain on the board between casts/turns |
 | Queue order | Can be changed before casting |
 
@@ -194,6 +196,7 @@ table, Ultimate, Broken, or flat spell bonuses. Tier powers:
 
 | Tier | Power |
 |---|---:|
+| Very Light | 1 |
 | Light | 2 |
 | Medium | 4 |
 | Heavy | 7 |
@@ -277,16 +280,37 @@ Shield has no max-HP cap. Burn, Decay, Detonate, Corruption, and Poison use
 ## 5b. Enemy skills and ailments
 
 Enemies do not use the casting board. Each `EnemyDefinition` authors
-`level`, `rank`, and a `skills` list (resources under
-`resources/skills/enemies/`). On their turn, intent cycles
-`skills[(turn - 1) % size]`.
+`level`, `rank`, `behavior_id`, and a `skills` list. Minors without a
+behavior cycle `skills[(turn - 1) % size]`. Elite/boss use
+`EnemyScriptedAi` on each unit’s **own action count** (Charge → Ult →
+postponed cycle skill; Break/Freeze/Shock skips still advance the AI clock).
+
+Attack tiers (ATK power): Very Light `1`, Light `2`, Medium `4`, Heavy `7`,
+Very Heavy `10`.
 
 | Skill kind | Behaviour |
 |---|---|
-| **Attack** | Tiered ATK formula above; target HOSTILE (player) |
+| **Attack** | Tiered ATK formula; target HOSTILE (player) |
 | **Heal** | Flat HP restore; usually SELF |
-| **Support** | ATK / DEF / SPD buff or debuff for N turns (`apply_stat_mod`) |
+| **Support** | ATK / DEF / SPD buff or debuff; targets HOSTILE, SELF, or **ALLY_ELITE** |
 | **Status Ailment** | Apply one enemy ailment with duration; no primary Attack damage |
+
+### Elite pack — Noble Knight + Soldiers
+
+| Enemy | Rank | Weak | Strong | Notes |
+|---|---|---|---|---|
+| Noble Knight | ELITE | Ice, Earth, Dark | Lightning | Light×3 → Medium; every 8 actions Charge → Heavy ult (−25% per missing soldier, min 25%) |
+| Soldier I / II / III | MINOR | see library | see library | Buff Knight (ATK/DEF/SPD) → Very Light×3 → Light; every 10 actions heal Knight 5% max HP |
+
+### Boss — Inferno Being
+
+Cycle: Med → Med → Heavy → random self ATK/DEF/SPD buff (2–3t) → Med → Med → Scorch 3t.
+
+| Interval (own actions) | Insert |
+|---|---|
+| Every **13** | Charge → Very Heavy + lock 2 board cells (cleared when Broken) |
+| Every **9** | Charge → mutate terrain + heal player 10% max HP |
+| Every **6** while HP ≤ 25% | Heavy (no charge; lower priority than ult/terrain) |
 
 ### Example minors
 
@@ -301,7 +325,8 @@ Rule: if an enemy has any elemental strength, it must have at least one weakness
 ### Enemy ailments (`AilmentTypes`)
 
 Separate from player elemental `StatusTypes`. Duration-only; re-apply
-**refreshes** duration; **no stacks**.
+**refreshes** duration; **no stacks**. Burn (status) and Scorch (ailment) can
+coexist; UI labels Scorch distinctly.
 
 | Ailment | Default turns | Rule |
 |---|---:|---|
@@ -310,6 +335,7 @@ Separate from player elemental `StatusTypes`. Duration-only; re-apply
 | **Weaken** | 3 | Outgoing damage × 0.70 |
 | **Slow** | 3 | Effective Speed × 0.70 |
 | **Expose** | 3 | Incoming damage × 1.30 |
+| **Scorch** | 3 | End of turn: 5% of max HP direct damage, then duration ticks |
 
 ## 6. Break, charge, and ultimate
 
@@ -319,11 +345,12 @@ Separate from player elemental `StatusTypes`. Duration-only; re-apply
 2. A minor enemy breaks after a random threshold from **3–5 hits**. Elite
    thresholds are configured as **6–9 hits**.
 3. Breaking applies Broken for **2 turns**.
-4. A Broken enemy skips its action.
+4. A Broken enemy skips its action (scripted AI still advances its action clock).
 5. A Broken target takes `2.45×` damage from every damage source, including
    spells, basic attacks, Conductive splash, Burn, Decay, Detonate, and
    Corruption.
-6. After the Broken period ends, the hit counter resets when the Break status
+6. Breaking the **boss** clears all locked board cells.
+7. After the Broken period ends, the hit counter resets when the Break status
    has cleared.
 
 ### Charge gain
@@ -364,7 +391,9 @@ Battle terrain is **Primary · Secondary**. Primary comes from the map layer
 (`None` / `Snow` / `Forest` / `Desert` / `Volcano`). Secondary is chosen when
 the map is generated, stored on the node, and fixed for that node for the run.
 Modifiers **compose** (multiply `1 + delta` factors). All terrain buffs and
-debuffs apply to the **player only**.
+debuffs apply to the **player only**. Inferno Being’s terrain ritual mutates
+the live battle copy mid-fight (flip / retier / retarget, then enforce
+≥2 buffs, ≥1 debuff, more buffs than debuffs, no ±ATK on the same element).
 
 Terrain tiers (separate from spell Other multipliers): Low `±10%`, Medium
 `±25%`, High `±45%`. ATK mods are element-scoped; DEF and SPD are flat.

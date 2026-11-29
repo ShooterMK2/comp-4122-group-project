@@ -14,6 +14,8 @@ enum Rank { MINOR, ELITE, BOSS }
 @export var attack_mult: float = 1.0
 @export var defence_mult: float = 1.0
 @export var speed_mult: float = 1.0
+## Scripted AI profile: &"", &"noble_knight", &"soldier_i"/ii/iii, &"inferno_being"
+@export var behavior_id: StringName = &""
 
 static func _load_enemy(path: String) -> EnemyDefinition:
 	var d := load(path) as EnemyDefinition

@@ -14,6 +14,8 @@ var size: Vector2i = BattleConfig.BOARD_SIZE
 var _tiles := PackedInt32Array()
 var _special_tiles := PackedInt32Array()
 var _special_ages := PackedInt32Array()
+## Boss board bans: locked cells cannot be placed on or matched.
+var _locked := PackedByteArray()
 
 func _init() -> void:
 	reset()
@@ -25,6 +27,8 @@ func reset() -> void:
 	_special_tiles.fill(EMPTY)
 	_special_ages.resize(size.x * size.y)
 	_special_ages.fill(0)
+	_locked.resize(size.x * size.y)
+	_locked.fill(0)
 	changed.emit()
 
 func in_bounds(p: Vector2i) -> bool:
@@ -35,6 +39,40 @@ func get_tile(p: Vector2i) -> int:
 
 func is_empty(p: Vector2i) -> bool:
 	return get_tile(p) == EMPTY
+
+func is_locked(p: Vector2i) -> bool:
+	if not in_bounds(p):
+		return false
+	return _locked[p.y * size.x + p.x] != 0
+
+func lock_cell(p: Vector2i) -> void:
+	if not in_bounds(p):
+		return
+	_locked[p.y * size.x + p.x] = 1
+	changed.emit()
+
+func clear_all_locks() -> void:
+	var any := false
+	for i in _locked.size():
+		if _locked[i] != 0:
+			_locked[i] = 0
+			any = true
+	if any:
+		changed.emit()
+
+func lock_random_cells(count: int) -> Array[Vector2i]:
+	var available: Array[Vector2i] = []
+	for y in size.y:
+		for x in size.x:
+			var p := Vector2i(x, y)
+			if not is_locked(p):
+				available.append(p)
+	available.shuffle()
+	var locked_now: Array[Vector2i] = []
+	for i in mini(count, available.size()):
+		lock_cell(available[i])
+		locked_now.append(available[i])
+	return locked_now
 
 func special_tile_at(p: Vector2i) -> int:
 	return _special_tiles[p.y * size.x + p.x]
@@ -103,7 +141,7 @@ func filled_count() -> int:
 func can_place(f: FragmentData, anchor: Vector2i) -> bool:
 	for c in f.cells:
 		var p := anchor + c
-		if not in_bounds(p) or not is_empty(p):
+		if not in_bounds(p) or not is_empty(p) or is_locked(p):
 			return false
 	return true
 
@@ -130,12 +168,18 @@ func snapshot() -> Dictionary:
 		"tiles": _tiles.duplicate(),
 		"special_tiles": _special_tiles.duplicate(),
 		"special_ages": _special_ages.duplicate(),
+		"locked": _locked.duplicate(),
 	}
 
 func restore(s: Dictionary) -> void:
 	_tiles = s["tiles"].duplicate()
 	_special_tiles = s["special_tiles"].duplicate()
 	_special_ages = s["special_ages"].duplicate()
+	if s.has("locked"):
+		_locked = s["locked"].duplicate()
+	else:
+		_locked.resize(size.x * size.y)
+		_locked.fill(0)
 	changed.emit()
 
 func advance_special_tiles() -> void:

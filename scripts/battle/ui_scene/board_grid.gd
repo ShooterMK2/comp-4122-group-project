@@ -84,7 +84,11 @@ func refresh() -> void:
 			var overlay_tile: int = special if t != CastingBoardModel.EMPTY or is_ghost \
 				else CastingBoardModel.EMPTY
 			cell.set_special_overlay(overlay_tile)
-			cell.tooltip_text = _special_tooltip(special) if special != CastingBoardModel.EMPTY else ""
+			if board.is_locked(p):
+				cell.set_tint(Color(0.55, 0.2, 0.2, 1.0))
+				cell.tooltip_text = "Locked: cannot place or match"
+			else:
+				cell.tooltip_text = _special_tooltip(special) if special != CastingBoardModel.EMPTY else ""
 			if outlined.has(p):
 				var col: Color = outlined[p]
 				var sides: Array = []

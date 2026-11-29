@@ -48,3 +48,7 @@ const OVERLEVEL_DAMAGE_TAKEN_AT_HARSH := 2.0
 const LEVEL_UP_GOLD_MIN := 15
 const LEVEL_UP_GOLD_MAX := 40
 const LEVEL_UP_HEAL_AMOUNT := 25
+
+# Elite / boss victory gold
+const ELITE_VICTORY_GOLD := 40
+const BOSS_VICTORY_GOLD := 100

@@ -12,6 +12,10 @@ var overload_debt := 0
 var backlash_uses := 0         # Backlash uses this battle (drives the HP cost progression)
 var charge_gauge := 0.0
 var ultimate_active := false
+## Optional board ref for boss locks / Break unlock (set by battle controller).
+var board: CastingBoardModel = null
+## Encounter tier for rewards: minor | elite | boss
+var encounter_tier: StringName = &"minor"
 
 # Speed / turn order (actor ids: 0 = player, enemy i = i + 1)
 var player_speed: float = 1.0
@@ -130,6 +134,8 @@ func duplicate_state() -> BattleState:
 	s.ultimate_active = ultimate_active
 	s.player_speed = player_speed
 	s.terrain = terrain
+	s.board = board
+	s.encounter_tier = encounter_tier
 	s.encounter_level = encounter_level
 	for a in pending_actors:
 		s.pending_actors.append(a)

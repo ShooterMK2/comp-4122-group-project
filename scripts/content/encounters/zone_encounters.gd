@@ -1,8 +1,7 @@
 class_name ZoneEncounters
 extends RefCounted
 
-## Zone 1 encounters: minor pools by primary terrain, dummy placeholders for elite/boss,
-## bandit packs for karma / override.
+## Zone 1 encounters: minor pools by primary terrain, elite/boss packs, bandit packs.
 
 const PRIMARY_LEVEL_BANDS := {
 	"None": Vector2i(1, 4),
@@ -25,8 +24,10 @@ static func build_pending_encounter() -> Array[EnemyDefinition]:
 	if rs.pending_encounter_override == &"bandit":
 		return bandit_pack(str(rs.pending_primary_terrain))
 	var tier: StringName = rs.pending_encounter_tier
-	if tier == &"elite" or tier == &"boss":
-		return dummy_placeholder_pack(str(rs.pending_primary_terrain), tier)
+	if tier == &"elite":
+		return elite_pack()
+	if tier == &"boss":
+		return boss_pack()
 	return for_terrain(str(rs.pending_primary_terrain))
 
 static func for_terrain(primary: String) -> Array[EnemyDefinition]:
@@ -47,20 +48,19 @@ static func bandit_pack(primary: String) -> Array[EnemyDefinition]:
 		out.append(_apply_level(MinorEnemyLibrary.human_bandit().duplicate(true) as EnemyDefinition, level))
 	return out
 
-static func dummy_placeholder_pack(primary: String, tier: StringName = &"elite") -> Array[EnemyDefinition]:
-	var level := roll_level_for_primary(primary)
-	var size := 2 if randf() < 0.55 else 3
+static func elite_pack() -> Array[EnemyDefinition]:
+	# Desert-band levels (12–16) with stronger kind bias on the defs.
+	var level := roll_level_for_primary("Desert")
 	var out: Array[EnemyDefinition] = []
-	for i in size:
-		var d := EnemyDefinition.wooden_dummy_variant(i % 3)
-		if tier == &"boss":
-			d.rank = EnemyDefinition.Rank.BOSS
-			d.display_name = "Wooden Dummy (Boss Placeholder)"
-		elif tier == &"elite":
-			d.rank = EnemyDefinition.Rank.ELITE
-			d.display_name = "Wooden Dummy (Elite Placeholder)"
-		out.append(_apply_level(d, level))
+	for template in EliteBossLibrary.elite_roster():
+		out.append(_apply_level(template.duplicate(true) as EnemyDefinition, level))
 	return out
+
+static func boss_pack() -> Array[EnemyDefinition]:
+	# Volcano-band levels (16–20).
+	var level := roll_level_for_primary("Volcano")
+	var d := EliteBossLibrary.inferno_being().duplicate(true) as EnemyDefinition
+	return [_apply_level(d, level)]
 
 static func roll_level_for_primary(primary: String) -> int:
 	var key := primary.strip_edges()

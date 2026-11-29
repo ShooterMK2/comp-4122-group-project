@@ -62,8 +62,8 @@ func intent_text(index: int) -> String:
 		return "BROKEN (skips turn)"
 	if enemy.get_status(StatusTypes.Status.FREEZE) > 0:
 		return "FROZEN (skips turn)"
-	var skill: SkillDefinition = EnemyIntentSystem.pick_skill(state.enemy_defs[index], state.turn)
-	return skill.display_name if skill != null else "Idle"
+	var intent := EnemyScriptedAi.get_intent(state, index)
+	return str(intent.get("name", "Idle"))
 
 
 # ---------- player turn ----------

@@ -3,8 +3,9 @@ extends Resource
 # Enemy-only action. Not a board spell.
 
 enum SkillKind { ATTACK, HEAL, SUPPORT, STATUS_AILMENT }
-enum AttackTier { LIGHT, MEDIUM, HEAVY, VERY_HEAVY }
-enum TargetKind { HOSTILE, SELF }
+# VERY_LIGHT appended so existing .tres numeric tiers stay stable.
+enum AttackTier { LIGHT, MEDIUM, HEAVY, VERY_HEAVY, VERY_LIGHT }
+enum TargetKind { HOSTILE, SELF, ALLY_ELITE }
 
 @export var id: StringName
 @export var display_name: String = ""
@@ -55,6 +56,8 @@ static func make_ailment(p_id: StringName, p_name: String, ailment: int,
 
 func tier_power() -> int:
 	match attack_tier:
+		AttackTier.VERY_LIGHT:
+			return BattleConfig.SKILL_ATTACK_POWER_VERY_LIGHT
 		AttackTier.LIGHT:
 			return BattleConfig.SKILL_ATTACK_POWER_LIGHT
 		AttackTier.MEDIUM:
@@ -67,6 +70,8 @@ func tier_power() -> int:
 
 func tier_label() -> String:
 	match attack_tier:
+		AttackTier.VERY_LIGHT:
+			return "Very Light"
 		AttackTier.LIGHT:
 			return "Light"
 		AttackTier.MEDIUM:

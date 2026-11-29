@@ -26,7 +26,7 @@ static func _try_at(board: CastingBoardModel, spell: SpellDefinition, anchor: Ve
 	var special_tiles: Array[int] = []
 	for c in spell.pattern.cells:
 		var p := anchor + c
-		if not board.in_bounds(p) or board.is_empty(p):
+		if not board.in_bounds(p) or board.is_empty(p) or board.is_locked(p):
 			return {}
 		cells.append(p)
 		elems.append(board.get_tile(p))

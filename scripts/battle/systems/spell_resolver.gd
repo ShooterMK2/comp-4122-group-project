@@ -169,6 +169,10 @@ static func _register_weakness_hit(target: CombatantState, element: int,
 			notes.append("+%d%% charge from Break" % int(BattleConfig.CHARGE_BREAK))
 		notes.append("Shield Break! %s is broken for %d turns" % [
 		 target.display_name, BattleConfig.BREAK_TURNS])
+		# Boss board locks clear when the boss becomes Broken.
+		if target.break_rank == EnemyDefinition.Rank.BOSS and state.board != null:
+			state.board.clear_all_locks()
+			notes.append("Board locks released.")
 
 static func preview(queue: Array[QueuedSpell], tile_count: int, state: BattleState) -> Dictionary:
 	var sim := state.duplicate_state()

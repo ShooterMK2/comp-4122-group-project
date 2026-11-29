@@ -11,9 +11,13 @@ static func describe(c: CombatantState) -> String:
 		parts.append("%s(%d)" % [AilmentTypes.ailment_name(a), c.ailments[a]])
 	return ", ".join(parts)
 
-# End of afflicted unit's turn: Poison damage, then tick all ailment durations.
+# End of afflicted unit's turn: Poison / Scorch damage, then tick ailment durations.
 static func end_turn(c: CombatantState, _log: Array[String]) -> void:
 	if c.has_ailment(A.POISON):
 		var dmg := StatusSystem.deal_direct(c, BattleConfig.AILMENT_POISON_DAMAGE)
 		_log.append("%s takes %d Poison damage." % [c.display_name, dmg])
+	if c.has_ailment(A.SCORCH):
+		var scorch := maxi(1, ceili(float(c.max_hp) * BattleConfig.AILMENT_SCORCH_MAX_HP_FRACTION))
+		var sdmg := StatusSystem.deal_direct(c, scorch)
+		_log.append("%s takes %d Scorch damage." % [c.display_name, sdmg])
 	c.tick_ailments()

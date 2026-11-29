@@ -31,6 +31,13 @@ var break_rank := EnemyDefinition.Rank.MINOR
 var break_hits := 0
 var break_threshold := 0
 var break_last_processed_turn := -1
+## Scripted elite/boss AI (own-action clock).
+var behavior_id: StringName = &""
+var ai_action_count := 0
+var ai_cycle_index := 0
+## none | charge_ult | fire_ult | postponed | charge_terrain | fire_terrain
+var ai_mode: StringName = &"none"
+var ai_postponed_index := -1
 
 func _init(p_name: String = "", p_max_hp: int = 1, p_level: int = 1,
 		p_attack: int = 1, p_defence: int = 0) -> void:
@@ -49,8 +56,10 @@ static func from_definition(definition: CombatantDefinition,
 	state.elemental_weaknesses = definition.elemental_weaknesses.duplicate()
 	state.elemental_strengths = definition.elemental_strengths.duplicate()
 	if definition is EnemyDefinition:
-		state.break_rank = definition.rank
-		state.break_threshold = _break_threshold_for(definition.rank)
+		var ed := definition as EnemyDefinition
+		state.break_rank = ed.rank
+		state.break_threshold = _break_threshold_for(ed.rank)
+		state.behavior_id = ed.behavior_id
 	return state
 
 static func _break_threshold_for(rank: int) -> int:
@@ -115,6 +124,11 @@ func duplicate_state() -> CombatantState:
 	c.break_hits = break_hits
 	c.break_threshold = break_threshold
 	c.break_last_processed_turn = break_last_processed_turn
+	c.behavior_id = behavior_id
+	c.ai_action_count = ai_action_count
+	c.ai_cycle_index = ai_cycle_index
+	c.ai_mode = ai_mode
+	c.ai_postponed_index = ai_postponed_index
 	c.is_player = is_player
 	c.compare_level = compare_level
 	return c

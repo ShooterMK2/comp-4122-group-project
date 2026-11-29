@@ -23,15 +23,19 @@ static func run_enemy_action(state: BattleState, i: int, _log: Array[String]) ->
 	if e.is_dead():
 		return
 	var corruption_triggered := 0
+	var skipped := false
 
 	if e.get_status(S.BREAK) > 0:
 		e.finish_break_turn(state.turn)
 		_log.append("%s is Broken and skips its turn." % e.display_name)
+		skipped = true
 	elif e.get_status(S.FREEZE) > 0:
 		e.consume_status(S.FREEZE, BattleConfig.FREEZE_LOSS_PER_SKIP)
 		_log.append("%s is Frozen and skips its turn (no Corruption trigger)." % e.display_name)
+		skipped = true
 	elif SkillResolver.should_shock_skip(e):
 		_log.append("%s is Shocked and fails to act." % e.display_name)
+		skipped = true
 	else:
 		var corr := e.get_status(S.CORRUPTION)
 		if corr > 0:
@@ -41,11 +45,18 @@ static func run_enemy_action(state: BattleState, i: int, _log: Array[String]) ->
 			_log.append("Corruption x%d deals %d Dark damage to %s." % [corr, cdmg, e.display_name])
 		if e.is_dead():
 			return
-		var skill := EnemyIntentSystem.pick_skill(state.enemy_defs[i], state.turn)
-		if skill != null:
-			SkillResolver.cast(skill, e, state.player, state, _log)
+		if e.behavior_id != &"":
+			EnemyScriptedAi.run_action(state, i, state.board, _log)
 		else:
-			_log.append("%s stands still." % e.display_name)
+			var skill := EnemyIntentSystem.pick_skill(state.enemy_defs[i], state.turn)
+			if skill != null:
+				SkillResolver.cast(skill, e, state.player, state, _log)
+			else:
+				_log.append("%s stands still." % e.display_name)
+
+	# Charge/ult/terrain slots still advance when stunned so timers do not soft-lock.
+	if skipped and e.behavior_id != &"" and not e.is_dead():
+		EnemyScriptedAi.advance_skipped_action(state, i)
 
 	end_turn_effects(e, _log)
 

@@ -43,14 +43,14 @@
 - [x] Build the enemy base class and stats ()
 - [x] Implement minion AI with fixed damage ()
 - [x] Add minion effects **[?]**
-- [ ] Implement elite AI: multiple spells, one per attack, forming a combo ()
+- [x] Implement elite AI: Noble Knight + Soldiers (charge/ult insert, ally buffs)
 - [x] Show enemy intent (telegraphing) — Jimmy
-- [ ] Implement boss AI built on the elite framework with higher damage ()
-- [ ] Add boss ultimate spells on the set interval ()
-- [ ] Add the boss ability to ban grids on the board ()
-- [ ] Add boss terrain-change status **[?]**
-- [x] Add more enemies (30 minors by primary terrain + Human Bandit; elite/boss placeholders)
-- [ ] Replace elite/boss Wooden Dummy placeholders with real encounters
+- [x] Implement boss AI built on the elite framework (Inferno Being)
+- [x] Add boss ultimate spells on the set interval ()
+- [x] Add the boss ability to ban grids on the board ()
+- [x] Add boss mid-battle terrain mutation ()
+- [x] Add more enemies (30 minors by primary terrain + Human Bandit + elite/boss pack)
+- [x] Replace elite/boss Wooden Dummy placeholders with real encounters
 
 ## 6. Equipment, Inventory and Economy
 
@@ -152,7 +152,7 @@ pending next-battle modifiers, and **run leveling** (Lv 1–120).
 - XP from battle wins, map milestones, and **zone-clear bonus** (granted when winning the final Boss node — no Zone Exit button).
 - Each level-up: **guaranteed MAX HP** + **2 random** of ATK / DEF / SPD (distinct), then pick **1 of 3** non-stat rewards.
 - Zone 1 **minor** battles roll 2–3 enemies from the node’s **primary terrain pool** (6 types; duplicates allowed). Levels follow terrain bands (None 1–4 … Volcano 16–20).
-- Elite (`8_0`) / Boss (`12_0`) use Wooden Dummy placeholders until real content ships. Karma Fight uses **Human Bandit**.
+- Elite (`8_0` / event): **Noble Knight** + Soldiers I–III (Desert band); Boss (`12_0`): **Inferno Being** (Volcano band). Flat gold on elite/boss win. Karma Fight uses **Human Bandit**.
 - Overlevel soft combat penalty (deal less / take more); harsh around **gap 18**.
 - Talents and on-HUD level display are **deferred**.
 
@@ -160,6 +160,7 @@ pending next-battle modifiers, and **run leveling** (Lv 1–120).
 - Level-up modal: `scripts/run/ui/level_up_modal.gd`
 - Starter content: `scripts/content/items/starter_content.gd`
 - Minor enemies: `scripts/content/enemies/minor_enemy_library.gd`
+- Elite / boss: `scripts/content/enemies/elite_boss_library.gd`
 - Zone encounters: `scripts/content/encounters/zone_encounters.gd`
 - Ultimates: `scripts/content/ultimates/ultimate_library.gd` — own several; equip from the exploration **Player Card** only (not Inventory). Battle button uses the active skill (`Overdrive` = original charge-scaled damage burst).
 - Player Card: map icon → `scripts/run/ui/player_card_overlay.gd` — HP/Lv/XP/stats/gear/ultimate; Details expands breakdown, start shield, pending modifiers.
