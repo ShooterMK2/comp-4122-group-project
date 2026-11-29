@@ -68,22 +68,26 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 	var conductive_hit := false
 	var notes: Array[String] = []
 
+	var lv := caster.level
 	if damaging:
 		var tw := caster.get_status(S.TAILWIND)
 		if tw > 0 and elem in BattleConfig.TAILWIND_ELEMENTS:
-			var b := tw * BattleConfig.TAILWIND_DAMAGE_PER_STACK
+			var tw_unit := BattleBalance.scale_from_l1(BattleConfig.TAILWIND_DAMAGE_PER_STACK, lv)
+			var b := tw * tw_unit
 			caster.consume_status(S.TAILWIND, BattleConfig.TAILWIND_STACKS_CONSUMED)
 			bonus += b
 			notes.append("Tailwind x%d +%d" % [tw, b])
 		var fr := target.get_status(S.FREEZE)
 		if fr > 0 and elem in BattleConfig.SHATTER_ELEMENTS:
-			var b2 := fr * BattleConfig.SHATTER_DAMAGE_PER_STACK
+			var sh_unit := BattleBalance.scale_from_l1(BattleConfig.SHATTER_DAMAGE_PER_STACK, lv)
+			var b2 := fr * sh_unit
 			target.consume_status(S.FREEZE)
 			bonus += b2
 			notes.append("SHATTER x%d +%d (unfrozen)" % [fr, b2])
 		var cd := target.get_status(S.CONDUCTIVE)
 		if cd > 0 and elem == E.LIGHTNING:
-			var b3 := cd * BattleConfig.CONDUCTIVE_DAMAGE_PER_STACK
+			var cd_unit := BattleBalance.scale_from_l1(BattleConfig.CONDUCTIVE_DAMAGE_PER_STACK, lv)
+			var b3 := cd * cd_unit
 			target.consume_status(S.CONDUCTIVE, BattleConfig.CONDUCTIVE_STACKS_CONSUMED)
 			bonus += b3
 			conductive_hit = true
@@ -93,13 +97,15 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 		match fx.kind:
 			K.DETONATE:
 				var n := target.consume_status(S.BURN)
-				bonus += n * fx.amount
-				notes.append("Detonate %d Burn = +%d" % [n, n * fx.amount])
+				var per := BattleBalance.scale_from_l1(float(fx.amount), lv)
+				bonus += n * per
+				notes.append("Detonate %d Burn = +%d" % [n, n * per])
 			K.SMITE:
 				if caster.shield >= fx.amount:
 					caster.shield -= fx.amount
-					bonus += fx.amount * fx.amount2
-					notes.append("Smite spent %d Shield = +%d" % [fx.amount, fx.amount * fx.amount2])
+					var per_smite := BattleBalance.scale_from_l1(float(fx.amount2), lv)
+					bonus += fx.amount * per_smite
+					notes.append("Smite spent %d Shield = +%d" % [fx.amount, fx.amount * per_smite])
 				else:
 					notes.append("Smite fizzled (needs %d Shield)" % fx.amount)
 

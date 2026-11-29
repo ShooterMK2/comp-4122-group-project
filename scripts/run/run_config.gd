@@ -28,22 +28,29 @@ const PLAYER_LEVEL_MIN := 1
 const PLAYER_LEVEL_MAX := 120
 const STAT_BAND_MAX := 500
 
-# HP every level; random bonus is ATK/DEF/SPD. Tuned for Zone 1 pace ~Lv 12–20.
+# Power budget shares of the combat curve (level / gear / consumables).
+const POWER_BUDGET_LEVEL := 0.60
+const POWER_BUDGET_GEAR := 0.25
+const POWER_BUDGET_CONSUMABLE := 0.15
+
+# Fallback flat grants; live grants come from BattleBalance.level_up_grant_*.
 const LEVEL_UP_HP := 5
 const LEVEL_UP_ATTACK := 1
 const LEVEL_UP_DEFENCE := 1
 const LEVEL_UP_SPEED := 0.35
 
-const BATTLE_XP_BASE := 14
-const BATTLE_XP_PER_ENEMY_LEVEL := 5
-const MILESTONE_ZONE_EXIT_XP := 80
-const MILESTONE_NODE_XP := 18
+# XP tuned so Zone 1 band exit tracks terrain enemy levels.
+const BATTLE_XP_BASE := 16
+const BATTLE_XP_PER_ENEMY_LEVEL := 6
+const MILESTONE_ZONE_EXIT_XP := 90
+const MILESTONE_NODE_XP := 20
 
 # Soft overlevel combat curve (gap = encounter_level - player_level)
+# Harsh endpoints retuned toward TTK pressure (dealt down / taken up).
 const OVERLEVEL_MILD_GAP := 5
 const OVERLEVEL_HARSH_GAP := 18
-const OVERLEVEL_PLAYER_DEALT_AT_HARSH := 0.4
-const OVERLEVEL_DAMAGE_TAKEN_AT_HARSH := 2.0
+const OVERLEVEL_PLAYER_DEALT_AT_HARSH := 0.45
+const OVERLEVEL_DAMAGE_TAKEN_AT_HARSH := 1.85
 
 const LEVEL_UP_GOLD_MIN := 15
 const LEVEL_UP_GOLD_MAX := 40

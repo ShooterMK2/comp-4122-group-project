@@ -42,16 +42,21 @@ static func damage_taken_mult(gap: int) -> float:
 	var t := overlevel_t(gap)
 	return lerpf(1.0, RunConfig.OVERLEVEL_DAMAGE_TAKEN_AT_HARSH, clampf(t, 0.0, 1.0))
 
-static func _stat_dict(kind: int) -> Dictionary:
+static func _stat_dict(kind: int, level_after: int = 1) -> Dictionary:
+	var lv := maxi(1, level_after)
 	match kind:
 		StatKind.MAX_HP:
-			return {"kind": kind, "label": "MAX HP", "amount_i": RunConfig.LEVEL_UP_HP, "amount_f": 0.0}
+			return {"kind": kind, "label": "MAX HP",
+				"amount_i": BattleBalance.level_up_grant_hp(lv), "amount_f": 0.0}
 		StatKind.ATTACK:
-			return {"kind": kind, "label": "ATK", "amount_i": RunConfig.LEVEL_UP_ATTACK, "amount_f": 0.0}
+			return {"kind": kind, "label": "ATK",
+				"amount_i": BattleBalance.level_up_grant_attack(lv), "amount_f": 0.0}
 		StatKind.DEFENCE:
-			return {"kind": kind, "label": "DEF", "amount_i": RunConfig.LEVEL_UP_DEFENCE, "amount_f": 0.0}
+			return {"kind": kind, "label": "DEF",
+				"amount_i": BattleBalance.level_up_grant_defence(lv), "amount_f": 0.0}
 		_:
-			return {"kind": StatKind.SPEED, "label": "SPD", "amount_i": 0, "amount_f": RunConfig.LEVEL_UP_SPEED}
+			return {"kind": StatKind.SPEED, "label": "SPD", "amount_i": 0,
+				"amount_f": BattleBalance.level_up_grant_speed(lv)}
 
 static func format_stat_text(stat: Dictionary) -> String:
 	if int(stat["kind"]) == StatKind.SPEED:
@@ -59,13 +64,14 @@ static func format_stat_text(stat: Dictionary) -> String:
 	return "+%d %s" % [int(stat["amount_i"]), str(stat["label"])]
 
 ## Always MAX HP, plus two distinct random of ATK / DEF / SPD.
-static func pick_level_up_stats(_level_after: int = 1) -> Array[Dictionary]:
+## Grants follow BattleBalance curve deltas × level budget share.
+static func pick_level_up_stats(level_after: int = 1) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	out.append(_stat_dict(StatKind.MAX_HP))
+	out.append(_stat_dict(StatKind.MAX_HP, level_after))
 	var others: Array[int] = [StatKind.ATTACK, StatKind.DEFENCE, StatKind.SPEED]
 	others.shuffle()
-	out.append(_stat_dict(others[0]))
-	out.append(_stat_dict(others[1]))
+	out.append(_stat_dict(others[0], level_after))
+	out.append(_stat_dict(others[1], level_after))
 	return out
 
 ## Deprecated alias — prefer pick_level_up_stats.
@@ -110,14 +116,13 @@ static func roll_non_stat_offers(run: Node, count: int = 3) -> Array[LevelUpOffe
 			break
 	return out
 
-## Suggest authored-ish stats for a Zone 1 enemy level (1–20) in the 1–500 band.
+## Enemy baseline stats for any level (Zone 1 uses 1–20; curve continues beyond).
 static func suggest_enemy_stats(level: int) -> Dictionary:
-	var lv := clampi(level, 1, 20)
-	var t := float(lv - 1) / 19.0
+	var lv := maxi(1, level)
 	return {
 		"level": lv,
-		"max_hp": int(lerpf(50.0, 220.0, t)),
-		"attack": int(lerpf(3.0, 28.0, t)),
-		"defence": int(lerpf(1.0, 14.0, t)),
-		"speed": lerpf(2.0, 6.0, t),
+		"max_hp": BattleBalance.enemy_max_hp(lv),
+		"attack": BattleBalance.enemy_attack(lv),
+		"defence": BattleBalance.enemy_defence(lv),
+		"speed": BattleBalance.enemy_speed(lv),
 	}

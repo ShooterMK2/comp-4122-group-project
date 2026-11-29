@@ -47,9 +47,10 @@ static func apply_status(target: CombatantState, status: int, n: int, _log: Arra
 		S.BURN:
 			if target.get_status(S.BURN) >= BattleConfig.DETONATE_THRESHOLD:
 				var stacks := target.consume_status(S.BURN)
-				dealt += deal_direct(target, BattleConfig.DETONATE_FIXED_DAMAGE)
+				var det := BattleBalance.scale_from_l1(BattleConfig.DETONATE_FIXED_DAMAGE, target.level)
+				dealt += deal_direct(target, det)
 				_log.append("%s: Burn reached the Detonate threshold! %d stacks consumed, %d dmg." % [
-					target.display_name, stacks, BattleConfig.DETONATE_FIXED_DAMAGE])
+					target.display_name, stacks, det])
 		S.CHILL:
 			while target.get_status(S.CHILL) >= BattleConfig.FREEZE_THRESHOLD:
 				target.consume_status(S.CHILL, BattleConfig.FREEZE_THRESHOLD)

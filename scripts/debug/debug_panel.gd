@@ -21,9 +21,16 @@ func _init() -> void:
 	r.text = "Reroll hand"
 	r.pressed.connect(_on_reroll)
 	add_child(r)
+	var bal := Button.new()
+	bal.text = "Dump balance"
+	bal.pressed.connect(_on_dump_balance)
+	add_child(bal)
 
 func _on_give(e: int) -> void:
 	give_element.emit(e)
 
 func _on_reroll() -> void:
 	reroll_pressed.emit()
+
+func _on_dump_balance() -> void:
+	BalanceHarness.dump_print()

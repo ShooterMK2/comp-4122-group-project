@@ -26,7 +26,7 @@ static func get_intent(state: BattleState, enemy_index: int) -> Dictionary:
 	var e := state.enemies[enemy_index]
 	var def := state.enemy_defs[enemy_index] if enemy_index < state.enemy_defs.size() else null
 	if e.behavior_id == &"" or def == null:
-		return EnemyIntentSystem.get_intent(def, state.turn)
+		return EnemyIntentSystem.get_intent(def, state.turn, e)
 	var plan := _plan_next(state, e, def)
 	return _intent_from_plan(plan, e, def, state)
 
@@ -213,11 +213,11 @@ static func _intent_from_plan(plan: Dictionary, e: CombatantState, def: EnemyDef
 			return {"name": "Charging...", "kind": "CHARGE", "damage": 0, "heal": 0, "skill": null}
 		IntentKind.ULT:
 			var us: SkillDefinition = plan.get("skill", _ult_skill(def, e.behavior_id))
-			var dmg := us.tier_power() if us != null else 0
+			var power_mult := 1.0
 			if e.behavior_id == &"noble_knight":
 				var missing := 3 - living_soldier_count(state)
-				dmg = int(round(float(dmg) * maxf(0.25,
-						1.0 - 0.25 * float(missing))))
+				power_mult = maxf(0.25, 1.0 - 0.25 * float(missing))
+			var dmg := EnemyIntentSystem.preview_attack_damage(us, e, power_mult) if us != null else 0
 			return {"name": us.display_name if us else "Ultimate", "kind": "ULTIMATE",
 				"damage": dmg, "heal": 0, "skill": us}
 		IntentKind.TERRAIN:
@@ -226,8 +226,11 @@ static func _intent_from_plan(plan: Dictionary, e: CombatantState, def: EnemyDef
 			return {"name": "Field Aid", "kind": "SUPPORT", "damage": 0, "heal": 0, "skill": null}
 		IntentKind.HP_HEAVY:
 			var hs: SkillDefinition = plan.get("skill", null)
+			var heavy_dmg := EnemyIntentSystem.preview_attack_damage(hs, e) if hs != null else \
+					EnemyIntentSystem.preview_attack_damage(
+						SkillDefinition.make_attack(&"tmp", "tmp", SkillDefinition.AttackTier.HEAVY), e)
 			return {"name": hs.display_name if hs else "Molten Surge", "kind": "ATTACK/Heavy",
-				"damage": hs.tier_power() if hs else 7, "heal": 0, "skill": hs}
+				"damage": heavy_dmg, "heal": 0, "skill": hs}
 		_:
 			var skill: SkillDefinition = plan.get("skill", null)
 			if skill == null:
@@ -235,4 +238,4 @@ static func _intent_from_plan(plan: Dictionary, e: CombatantState, def: EnemyDef
 			if skill.id == &"inferno_random_buff":
 				return {"name": "Ember Guard (random)", "kind": "SUPPORT",
 					"damage": 0, "heal": 0, "skill": skill}
-			return EnemyIntentSystem.get_intent_from_skill(skill)
+			return EnemyIntentSystem.get_intent_from_skill(skill, e)

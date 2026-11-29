@@ -5,12 +5,15 @@ extends RefCounted
 const K := SkillEffect.Kind
 const A := AilmentTypes.Ailment
 
-# damage = ceil(tier_power * ATK * atk_mult * weaken * defence_mult * random)
+# damage = ceil(C_tier * P(L) * ATK/ATK_ref * atk_mult * weaken * defence * random)
 # defence_mult uses the same curve as player spells; random uses DAMAGE_RANDOM_MIN/MAX.
 static func attack_damage(skill: SkillDefinition, caster: CombatantState,
 		defender: CombatantState = null, terrain: TerrainDefinition = null,
 		power_mult: float = 1.0) -> int:
-	var raw: float = skill.tier_power() * maxf(1.0, caster.attack) * caster.attack_multiplier
+	var role_c := BattleBalance.skill_role_coefficient(skill.attack_tier)
+	var raw: float = BattleBalance.core_damage(role_c, caster.level, float(caster.attack),
+			caster.is_player)
+	raw *= caster.attack_multiplier
 	raw *= maxf(0.0, power_mult)
 	raw *= caster.outgoing_ailment_multiplier()
 	if defender != null:

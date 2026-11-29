@@ -1,15 +1,15 @@
 class_name DamageCalculator
 extends RefCounted
 
-# Spell base damage is scaled through the full damage formula. Effect bonuses
-# are added as flat damage after that scaling to keep their values predictable.
+# Spell damage uses BattleBalance role coef × P(L) × ATK/ATK_ref, then shared
+# multipliers. Effect bonuses stay flat (already P-scaled by callers) after.
 static func finalize(raw: float, attacker: CombatantState,
 		defender: CombatantState = null, element: int = Elements.Element.NONE,
 		other_multiplier: float = BattleConfig.OTHER_MULTIPLIER_DEFAULT,
 		terrain: TerrainDefinition = null, flat_bonus: float = 0.0) -> int:
-	var effective_attack := maxf(1.0, attacker.attack) \
-			* BattleConfig.SPELL_ATTACK_FACTOR
-	var base := raw * effective_attack
+	var role_c := BattleBalance.spell_role_coefficient(raw)
+	var base := BattleBalance.core_damage(role_c, attacker.level, float(attacker.attack),
+			attacker.is_player)
 	base *= attacker.attack_multiplier * _attack_multiplier(attacker, element, terrain)
 	base *= attacker.damage_output_multiplier
 	base *= _element_spell_multiplier(attacker, element)
@@ -51,8 +51,11 @@ static func overlevel_multiplier_of(attacker: CombatantState, defender: Combatan
 
 static func basic_attack(tile_count: int, attacker: CombatantState,
 		defender: CombatantState = null, terrain: TerrainDefinition = null) -> int:
-	var effective_attack := maxf(1.0, attacker.attack) * attacker.attack_multiplier
-	var base := tile_count * BattleConfig.BASIC_DAMAGE_PER_TILE * effective_attack
+	# Basic attack: tiles × 0.25 expressed as a fraction of medium-hit P(L).
+	var role_c := float(tile_count) * BattleConfig.BASIC_DAMAGE_PER_TILE / 5.0
+	var base := BattleBalance.core_damage(role_c, attacker.level, float(attacker.attack),
+			attacker.is_player)
+	base *= attacker.attack_multiplier
 	base *= _attack_multiplier(attacker, Elements.Element.NONE, terrain)
 	base *= attacker.damage_output_multiplier
 	return _apply_multipliers(base, attacker, defender, Elements.Element.NONE,
@@ -60,10 +63,11 @@ static func basic_attack(tile_count: int, attacker: CombatantState,
 
 static func explain_basic_attack(tile_count: int, attacker: CombatantState,
 		defender: CombatantState, terrain: TerrainDefinition = null) -> Dictionary:
-	var effective_attack := maxf(1.0, attacker.attack) * attacker.attack_multiplier
+	var role_c := float(tile_count) * BattleConfig.BASIC_DAMAGE_PER_TILE / 5.0
 	var attack_terrain: float = _attack_multiplier(attacker, Elements.Element.NONE, terrain)
-	var base := tile_count * BattleConfig.BASIC_DAMAGE_PER_TILE * effective_attack
-	base *= attack_terrain
+	var base := BattleBalance.core_damage(role_c, attacker.level, float(attacker.attack),
+			attacker.is_player)
+	base *= attacker.attack_multiplier * attack_terrain
 	base *= attacker.damage_output_multiplier
 	var defence: float = defence_multiplier_of(attacker, defender, Elements.Element.NONE, terrain)
 	var elemental: float = elemental_multiplier_of(defender, Elements.Element.NONE)
@@ -77,8 +81,8 @@ static func explain_basic_attack(tile_count: int, attacker: CombatantState,
 	return {
 		"damage": ceili(tile_count * BattleConfig.BASIC_DAMAGE_PER_TILE),
 		"tiles": tile_count,
-		"effective_attack": effective_attack,
-		"attack_factor": 1.0,
+		"effective_attack": float(attacker.attack),
+		"attack_factor": role_c,
 		"attack": attacker.attack_multiplier,
 		"ultimate": attacker.damage_output_multiplier,
 		"attack_terrain": attack_terrain,
@@ -94,11 +98,11 @@ static func explain_basic_attack(tile_count: int, attacker: CombatantState,
 static func explain_spell(raw: float, attacker: CombatantState,
 		defender: CombatantState, element: int, other_multiplier: float,
 		terrain: TerrainDefinition = null) -> Dictionary:
-	var effective_attack := maxf(1.0, attacker.attack) \
-		* BattleConfig.SPELL_ATTACK_FACTOR
+	var role_c := BattleBalance.spell_role_coefficient(raw)
 	var attack_terrain: float = _attack_multiplier(attacker, element, terrain)
-	var base := raw * effective_attack * attacker.attack_multiplier
-	base *= attack_terrain
+	var base := BattleBalance.core_damage(role_c, attacker.level, float(attacker.attack),
+			attacker.is_player)
+	base *= attacker.attack_multiplier * attack_terrain
 	base *= attacker.damage_output_multiplier
 	base *= _element_spell_multiplier(attacker, element)
 	var defence: float = defence_multiplier_of(attacker, defender, element, terrain)
@@ -115,8 +119,8 @@ static func explain_spell(raw: float, attacker: CombatantState,
 	return {
 		"damage": raw,
 		"base": base,
-		"effective_attack": effective_attack,
-		"attack_factor": BattleConfig.SPELL_ATTACK_FACTOR,
+		"effective_attack": float(attacker.attack),
+		"attack_factor": role_c,
 		"attack": attacker.attack_multiplier,
 		"ultimate": attacker.damage_output_multiplier,
 		"attack_terrain": attack_terrain,

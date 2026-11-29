@@ -18,6 +18,7 @@ const OTHER_MULTIPLIER_HIGH := 0.90
 const TERRAIN_MULT_LOW := 0.10
 const TERRAIN_MULT_MEDIUM := 0.25
 const TERRAIN_MULT_HIGH := 0.45
+# Legacy factor retained for explain/debug; live spells use BattleBalance role coefs.
 const SPELL_ATTACK_FACTOR := 0.40
 const DAMAGE_RANDOM_MIN := 0.90
 const DAMAGE_RANDOM_MAX := 1.15
@@ -46,11 +47,11 @@ const CHARGE_BREAK := 20.0
 const ULTIMATE_MIN_MULTIPLIER := 2.75
 const ULTIMATE_MAX_MULTIPLIER := 3.50
 
-# ---------- Fire ----------
-const BURN_DAMAGE_PER_STACK := 2        # end of turn: stacks * this
+# ---------- Fire (L1 anchors; runtime scales with P(L)) ----------
+const BURN_DAMAGE_PER_STACK := 2        # end of turn: stacks * scaled(this)
 const BURN_LOSS_PER_TURN := 1           # stacks lost after each tick
 const DETONATE_THRESHOLD := 8           # Burn stacks that auto-detonate
-const DETONATE_FIXED_DAMAGE := 20       # damage dealt by the auto-detonation
+const DETONATE_FIXED_DAMAGE := 20       # L1 auto-detonation damage
 
 # ---------- Ice ----------
 const CHILL_SPEED_REDUCTION_PER_STACK := 0.25 # -25% Speed per Chill stack (to discuss)
@@ -59,29 +60,29 @@ const CHILL_LOSS_PER_TURN := 1          # lost at end of the chilled unit's turn
 const FREEZE_THRESHOLD := 3             # Chill consumed per conversion
 const FREEZE_STACKS_PER_CONVERSION := 1
 const FREEZE_LOSS_PER_SKIP := 1         # Freeze stacks lost each skipped turn
-const SHATTER_DAMAGE_PER_STACK := 12    # bonus per Freeze stack consumed
+const SHATTER_DAMAGE_PER_STACK := 12    # L1 bonus per Freeze stack consumed
 const SHATTER_ELEMENTS := [E.FIRE, E.EARTH, E.WIND]   # spells that can Shatter
 
 # ---------- Earth ----------
 # Fortify amount and Smite cost / per-point damage are set per spell in DemoSpellLibrary.
 
 # ---------- Wind ----------
-const TAILWIND_DAMAGE_PER_STACK := 3    # bonus = this * current stacks
+const TAILWIND_DAMAGE_PER_STACK := 3    # L1 bonus = scaled(this) * stacks
 const TAILWIND_STACKS_CONSUMED := 1     # stacks used by the next spell
 const TAILWIND_ELEMENTS := [E.FIRE, E.ICE, E.EARTH, E.WIND]  # "core" elements
 
 # ---------- Lightning ----------
-const CONDUCTIVE_DAMAGE_PER_STACK := 4  # bonus = this * stacks on the target
+const CONDUCTIVE_DAMAGE_PER_STACK := 4  # L1 bonus = scaled(this) * stacks
 const CONDUCTIVE_STACKS_CONSUMED := 1
 const CONDUCTIVE_SPLASH_RATIO := 0.5    # adjacent enemies take this share of the hit
 
 # ---------- Dark ----------
-const DECAY_DAMAGE_PER_STACK := 2       # end of turn: stacks * this
+const DECAY_DAMAGE_PER_STACK := 2       # L1 end of turn: stacks * scaled(this)
 const DECAY_LOSS_PER_TURN := 0          # 0 = Decay persists until converted
 const CORRUPTION_THRESHOLD := 4         # Decay consumed per conversion
-const CORRUPTION_DAMAGE_PER_STACK := 6  # before the enemy acts: stacks * this
+const CORRUPTION_DAMAGE_PER_STACK := 6  # L1 before the enemy acts: stacks * scaled(this)
 const CORRUPTION_STACKS_CONSUMED := 1   # stacks lost after triggering
-const CORRUPTION_LIFESTEAL_PER_STACK := 3  # HP restored to the player per stack
+const CORRUPTION_LIFESTEAL_PER_STACK := 3  # L1 HP restored to the player per stack
 
 # ---------- Deadlock: Backlash / Fizzle ----------
 const BACKLASH_BASE_FRACTION := 0.10        # HP cost = this * max HP ...
@@ -92,7 +93,7 @@ const BACKLASH_MIN_HP_AFTER := 1            # Backlash is refused if it would le
 const DUMMY_HEAL_PER_TURN := 10    # Mend: HP a dummy heals on each of its actions
 const SHIELD_DAMAGE_REDUCTION := 0.40 # Shield reduces one incoming attack by 40%
 
-# ---------- Enemy skill attack tiers (ATK-only) ----------
+# ---------- Enemy skill attack tiers (legacy ints; live damage uses BattleBalance coefs) ----------
 const SKILL_ATTACK_POWER_VERY_LIGHT := 1
 const SKILL_ATTACK_POWER_LIGHT := 2
 const SKILL_ATTACK_POWER_MEDIUM := 4
@@ -100,7 +101,7 @@ const SKILL_ATTACK_POWER_HEAVY := 7
 const SKILL_ATTACK_POWER_VERY_HEAVY := 10
 
 # ---------- Enemy ailments (duration-only, not StatusTypes) ----------
-const AILMENT_POISON_DAMAGE := 4
+const AILMENT_POISON_DAMAGE := 4          # L1 anchor; scales with P(L)
 const AILMENT_POISON_DEFAULT_TURNS := 3
 const AILMENT_SHOCK_CHANCE := 0.40
 const AILMENT_SHOCK_DEFAULT_TURNS := 2
@@ -110,7 +111,7 @@ const AILMENT_SLOW_MULTIPLIER := 0.70     # effective Speed while Slowed
 const AILMENT_SLOW_DEFAULT_TURNS := 3
 const AILMENT_EXPOSE_MULTIPLIER := 1.30   # incoming damage while Exposed
 const AILMENT_EXPOSE_DEFAULT_TURNS := 3
-const AILMENT_SCORCH_MAX_HP_FRACTION := 0.05  # Scorch: 5% max HP per tick
+const AILMENT_SCORCH_MAX_HP_FRACTION := 0.05  # Scorch: % max HP (does not use P(L))
 const AILMENT_SCORCH_DEFAULT_TURNS := 3
 const SKILL_STAT_MOD_TURNS_DEFAULT := 3
 
