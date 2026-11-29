@@ -14,8 +14,8 @@ the playable Godot battle prototype. It describes the implementation, not planne
 | Victory | All enemies reach 0 HP |
 | Defeat | Player reaches 0 HP |
 | Minor encounters | 2–3 from primary-terrain pool (`MinorEnemyLibrary`); kind repeats allowed |
-| Elite map (`8_0` / event) | **Noble Knight** + Soldiers I–III (Desert band Lv 12–16); +40 gold on win |
-| Boss map (`12_0`) | **Inferno Being** alone (Volcano band Lv 16–20); +100 gold on win |
+| Elite map (`8_0` / event) | **The Noble Knight** + Soldiers I–III (Desert band Lv 12–16); +40 gold on win |
+| Boss map (`12_0`) | **The Inferno Being** alone (Volcano band Lv 16–20); +100 gold on win |
 | Karma fight | 2–3 **Human Bandit** at current primary terrain level band |
 | Player defaults | 100 HP, 5 ATK, 3 DEF, 4 SPD |
 | Level-up | Guaranteed MAX HP + 2 distinct random ATK/DEF/SPD, then 1-of-3 non-stat offer |
@@ -299,10 +299,10 @@ Very Heavy `10`.
 
 | Enemy | Rank | Weak | Strong | Notes |
 |---|---|---|---|---|
-| Noble Knight | ELITE | Ice, Earth, Dark | Lightning | Light×3 → Medium; every 8 actions Charge → Heavy ult (−25% per missing soldier, min 25%) |
+| The Noble Knight | ELITE | Ice, Earth, Dark | Lightning | Light×3 → Medium; every 8 actions Charge → Heavy ult (−25% per missing soldier, min 25%) |
 | Soldier I / II / III | MINOR | see library | see library | Buff Knight (ATK/DEF/SPD) → Very Light×3 → Light; every 10 actions heal Knight 5% max HP |
 
-### Boss — Inferno Being
+### Boss — The Inferno Being
 
 Cycle: Med → Med → Heavy → random self ATK/DEF/SPD buff (2–3t) → Med → Med → Scorch 3t.
 

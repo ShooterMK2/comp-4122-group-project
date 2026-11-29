@@ -8,7 +8,7 @@ const Tier := SkillDefinition.AttackTier
 const TK := SkillDefinition.TargetKind
 
 static func noble_knight() -> EnemyDefinition:
-	return _make("Noble Knight", EnemyDefinition.Rank.ELITE, &"noble_knight",
+	return _make("The Noble Knight", EnemyDefinition.Rank.ELITE, &"noble_knight",
 			Color(0.72, 0.68, 0.55),
 			[E.ICE, E.EARTH, E.DARK], [E.LIGHTNING], [
 				SkillDefinition.make_attack(&"knight_light1", "Knight Slash", Tier.LIGHT),
@@ -59,7 +59,7 @@ static func soldier_iii() -> EnemyDefinition:
 static func inferno_being() -> EnemyDefinition:
 	var random_buff := SkillDefinition.make_support(
 			&"inferno_random_buff", "Ember Guard", TK.SELF, [])
-	return _make("Inferno Being", EnemyDefinition.Rank.BOSS, &"inferno_being",
+	return _make("The Inferno Being", EnemyDefinition.Rank.BOSS, &"inferno_being",
 			Color(0.85, 0.28, 0.12),
 			[E.ICE, E.WIND], [E.FIRE, E.DARK], [
 				SkillDefinition.make_attack(&"inf_med1", "Magma Claw", Tier.MEDIUM),

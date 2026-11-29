@@ -38,8 +38,11 @@ func _init(defs: Array[EnemyDefinition] = [], p_terrain: TerrainDefinition = nul
 		enemy_defs.append(defs[i])
 		enemy_speeds.append(defs[i].speed)
 		encounter_level = maxi(encounter_level, defs[i].level)
-		enemies.append(CombatantState.from_definition(defs[i],
-			"%s %s" % [defs[i].display_name, char(65 + i)]))
+		# Elite/boss keep titled names (e.g. "The Noble Knight"); minors get A/B/C slots.
+		var label := defs[i].display_name
+		if defs[i].rank == EnemyDefinition.Rank.MINOR:
+			label = "%s %s" % [defs[i].display_name, char(65 + i)]
+		enemies.append(CombatantState.from_definition(defs[i], label))
 	_apply_overlevel_compare_levels()
 
 func _init_player_from_run(run: Node) -> void:

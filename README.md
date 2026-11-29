@@ -152,7 +152,7 @@ pending next-battle modifiers, and **run leveling** (Lv 1–120).
 - XP from battle wins, map milestones, and **zone-clear bonus** (granted when winning the final Boss node — no Zone Exit button).
 - Each level-up: **guaranteed MAX HP** + **2 random** of ATK / DEF / SPD (distinct), then pick **1 of 3** non-stat rewards.
 - Zone 1 **minor** battles roll 2–3 enemies from the node’s **primary terrain pool** (6 types; duplicates allowed). Levels follow terrain bands (None 1–4 … Volcano 16–20).
-- Elite (`8_0` / event): **Noble Knight** + Soldiers I–III (Desert band); Boss (`12_0`): **Inferno Being** (Volcano band). Flat gold on elite/boss win. Karma Fight uses **Human Bandit**.
+- Elite (`8_0` / event): **The Noble Knight** + Soldiers I–III (Desert band); Boss (`12_0`): **The Inferno Being** (Volcano band). Flat gold on elite/boss win. Karma Fight uses **Human Bandit**.
 - Overlevel soft combat penalty (deal less / take more); harsh around **gap 18**.
 - Talents and on-HUD level display are **deferred**.
 
