@@ -5,8 +5,8 @@
 ## 1. Foundation and Open Decisions
 
 - [x] Define base damage and the damage formula () - Lok
-- [ ] Decide whether special grids are random or fixed ()
-- [ ] Decide the boss ultimate interval ()
+- [x] Decide whether special grids are random or fixed ()
+- [x] Decide the boss ultimate interval ()
 - [x] Decide whether levels and talents exist (levels: yes, light run XP; talents: deferred)
 - [x] Create the autoload singleton for run state ()
 
@@ -16,12 +16,11 @@
 - [x] Build the casting board and grid data structure — Jimmy
 - [x] Implement the element system and weakness table ()
 - [x] Implement damage multiplier modification ()
-- [ ] Implement board buffs to elements (damage +/−)
 - [x] Implement special grids on the board ()
 - [x] Implement turn order based on the Speed stat — Jimmy
 - [x] Build the status effect framework: duration, stacking, removal ()
 - [x] Implement knock-down status: weakness trigger, enemy disabled for x turns, ×1.5 damage (to be tuned) () - Lok
-- [ ] Add win/lose conditions and a result screen ()
+- [x] Add win/lose conditions and a result screen ()
 
 ## 3. Spells and Fragments
 
@@ -36,7 +35,6 @@
 - [x] Implement the character ultimate (selectable ultimates; Overdrive = original charge damage burst)
 - [ ] Implement talents (element buffs, stat changes) **[deferred]** 
 - [x] Implement levels/progression (run Lv 1–120, battle+milestone XP, guaranteed HP + 2 random ATK/DEF/SPD + 1-of-3 non-stat pick; terrain minor pools; overlevel soft gap ~18; level HUD deferred) 
-- [ ] Add more selectable characters and a select screen **[?]**
 
 ## 5. Enemy and Boss AI
 
@@ -55,7 +53,6 @@
 ## 6. Equipment, Inventory and Economy
 
 - [x] Implement armour (player stat modifiers)
-- [ ] Implement casting boards (weapons): board shape and board buffs ()
 - [x] Build the backpack/inventory system ()
 - [x] Implement equip/unequip logic with stat recalculation ()
 - [x] Implement consumables (use anytime; next-battle modifiers)
@@ -78,7 +75,6 @@
 - [x] Implement the terrain system **[?]** - Lok
 - [x] Add terrain buffs/debuffs to specific elements **[?]** - Lok
 - [x] Primary (map) + Secondary (per node) battle terrain; player-only kits; Low/Med/High 10/25/45%
-- [ ] Add terrain–equipment interaction **[?]**
 
 ## 9. UI ()
 
