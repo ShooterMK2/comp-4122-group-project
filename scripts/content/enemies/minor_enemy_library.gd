@@ -2,6 +2,8 @@ class_name MinorEnemyLibrary
 extends RefCounted
 # Zone 1 minor enemies by primary terrain. Built in code (skills + weak/strong).
 # Rule: if strengths.size() > 0 then weaknesses.size() >= 1. No weak/strong overlap.
+# Attack tiers by area: None/Snow mostly Light (few Medium);
+# Forest/Desert mostly Medium (few Light); Volcano Heavy + Medium balance.
 
 const E := Elements.Element
 const A := AilmentTypes.Ailment
@@ -23,7 +25,7 @@ static func pool_for_primary(primary: String) -> Array[EnemyDefinition]:
 
 static func human_bandit() -> EnemyDefinition:
 	return _make("Human Bandit", Color(0.55, 0.35, 0.28), [E.FIRE, E.LIGHTNING], [], [
-		SkillDefinition.make_attack(&"bandit_slash", "Bandit Slash", Tier.MEDIUM),
+		SkillDefinition.make_attack(&"bandit_slash", "Bandit Slash", Tier.LIGHT),
 		SkillDefinition.make_support(&"dirty_feint", "Dirty Feint", TK.HOSTILE, [
 			SkillEffect.stat_debuff(1, 3),
 		]),
@@ -31,6 +33,7 @@ static func human_bandit() -> EnemyDefinition:
 	], {"hp": 0.95, "atk": 1.05, "def": 0.90, "spd": 1.05})
 
 static func _none() -> Array[EnemyDefinition]:
+	# Mostly Light; only Field Slime keeps Medium.
 	return [
 		human_bandit(),
 		_make("Stray Dog", Color(0.45, 0.4, 0.35), [E.ICE], [], [
@@ -59,6 +62,7 @@ static func _none() -> Array[EnemyDefinition]:
 	]
 
 static func _snow() -> Array[EnemyDefinition]:
+	# Mostly Light; only Ice Golem keeps Medium.
 	return [
 		_make("Frost Hare", Color(0.85, 0.9, 1.0), [E.FIRE], [E.ICE], [
 			SkillDefinition.make_attack(&"frost_nip", "Frost Nip", Tier.LIGHT),
@@ -72,7 +76,7 @@ static func _snow() -> Array[EnemyDefinition]:
 			]),
 		], {"hp": 1.30, "atk": 0.95, "def": 1.35, "spd": 0.65}),
 		_make("Snow Stalker", Color(0.7, 0.75, 0.8), [E.FIRE], [E.ICE, E.WIND], [
-			SkillDefinition.make_attack(&"ambush", "Ambush", Tier.MEDIUM),
+			SkillDefinition.make_attack(&"ambush", "Ambush", Tier.LIGHT),
 			SkillDefinition.make_ailment(&"sapping_cold", "Sapping Cold", A.WEAKEN, 3),
 		], {"hp": 0.95, "atk": 1.15, "def": 0.90, "spd": 1.15}),
 		_make("Glacier Slug", Color(0.5, 0.7, 0.75), [E.FIRE, E.WIND], [E.ICE], [
@@ -92,9 +96,10 @@ static func _snow() -> Array[EnemyDefinition]:
 	]
 
 static func _forest() -> Array[EnemyDefinition]:
+	# Mostly Medium; Canopy Sprite + Venom Asp keep Light.
 	return [
 		_make("Thorn Boar", Color(0.45, 0.55, 0.3), [E.FIRE, E.ICE], [E.EARTH], [
-			SkillDefinition.make_attack(&"gore", "Gore", Tier.HEAVY),
+			SkillDefinition.make_attack(&"gore", "Gore", Tier.MEDIUM),
 			SkillDefinition.make_support(&"frenzy", "Frenzy", TK.SELF, [
 				SkillEffect.stat_buff(0, 2),
 			]),
@@ -124,6 +129,7 @@ static func _forest() -> Array[EnemyDefinition]:
 	]
 
 static func _desert() -> Array[EnemyDefinition]:
+	# Mostly Medium; Mirage Jackal + Dust Wraith keep Light.
 	return [
 		_make("Dune Scarab", Color(0.7, 0.55, 0.25), [E.ICE], [E.FIRE, E.EARTH], [
 			SkillDefinition.make_attack(&"carapace_bash", "Carapace Bash", Tier.MEDIUM),
@@ -142,7 +148,7 @@ static func _desert() -> Array[EnemyDefinition]:
 			]),
 		], {"hp": 0.85, "atk": 1.05, "def": 0.80, "spd": 1.35}),
 		_make("Cactus Brute", Color(0.4, 0.65, 0.3), [E.FIRE, E.ICE], [E.EARTH], [
-			SkillDefinition.make_attack(&"spine_crash", "Spine Crash", Tier.HEAVY),
+			SkillDefinition.make_attack(&"spine_crash", "Spine Crash", Tier.MEDIUM),
 			SkillDefinition.make_ailment(&"needle_mark", "Needle Mark", A.EXPOSE, 3),
 		], {"hp": 1.25, "atk": 1.20, "def": 1.15, "spd": 0.75}),
 		_make("Dust Wraith", Color(0.65, 0.6, 0.5), [E.LIGHTNING], [E.DARK, E.WIND], [
@@ -156,6 +162,7 @@ static func _desert() -> Array[EnemyDefinition]:
 	]
 
 static func _volcano() -> Array[EnemyDefinition]:
+	# Heavy + Medium balance (no Light).
 	return [
 		_make("Magma Beetle", Color(0.85, 0.35, 0.15), [E.ICE, E.WIND], [E.FIRE, E.EARTH], [
 			SkillDefinition.make_attack(&"magma_ram", "Magma Ram", Tier.MEDIUM),
@@ -165,13 +172,13 @@ static func _volcano() -> Array[EnemyDefinition]:
 			]),
 		], {"hp": 1.20, "atk": 1.15, "def": 1.25, "spd": 0.80}),
 		_make("Ember Imp", Color(0.95, 0.4, 0.2), [E.ICE], [E.FIRE, E.DARK], [
-			SkillDefinition.make_attack(&"ember_poke", "Ember Poke", Tier.LIGHT),
+			SkillDefinition.make_attack(&"ember_poke", "Ember Poke", Tier.MEDIUM),
 			SkillDefinition.make_support(&"kindle", "Kindle", TK.SELF, [
 				SkillEffect.stat_buff(0, 2),
 			]),
 		], {"hp": 0.70, "atk": 1.15, "def": 0.65, "spd": 1.40}),
 		_make("Ash Elemental", Color(0.45, 0.4, 0.4), [E.ICE, E.WIND], [E.FIRE, E.LIGHTNING], [
-			SkillDefinition.make_attack(&"ash_blast", "Ash Blast", Tier.MEDIUM),
+			SkillDefinition.make_attack(&"ash_blast", "Ash Blast", Tier.HEAVY),
 			SkillDefinition.make_ailment(&"choking_ash", "Choking Ash", A.WEAKEN, 3),
 		], {"hp": 1.05, "atk": 1.10, "def": 0.95, "spd": 1.00}),
 		_make("Obsidian Crab", Color(0.2, 0.2, 0.25), [E.EARTH, E.LIGHTNING], [E.FIRE, E.ICE], [
@@ -181,7 +188,7 @@ static func _volcano() -> Array[EnemyDefinition]:
 			]),
 		], {"hp": 1.30, "atk": 1.00, "def": 1.45, "spd": 0.55}),
 		_make("Lava Skitter", Color(0.9, 0.45, 0.15), [E.ICE], [E.FIRE], [
-			SkillDefinition.make_attack(&"skitter_bite", "Skitter Bite", Tier.LIGHT),
+			SkillDefinition.make_attack(&"skitter_bite", "Skitter Bite", Tier.MEDIUM),
 			SkillDefinition.make_ailment(&"spark_frenzy", "Spark Frenzy", A.SHOCK, 2),
 		], {"hp": 0.75, "atk": 1.05, "def": 0.75, "spd": 1.35}),
 		_make("Cinder Drake Pup", Color(0.8, 0.3, 0.2), [E.ICE], [E.FIRE, E.WIND, E.DARK], [

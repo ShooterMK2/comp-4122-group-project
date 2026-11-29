@@ -71,11 +71,11 @@ static func roll_level_for_primary(primary: String) -> int:
 
 static func _apply_level(def: EnemyDefinition, level: int) -> EnemyDefinition:
 	var stats := LevelProgression.suggest_enemy_stats(level)
-	# Per-kind bias × light per-spawn jitter so same kind still varies a bit.
-	var j_hp := randf_range(0.92, 1.08)
-	var j_atk := randf_range(0.90, 1.10)
-	var j_def := randf_range(0.90, 1.10)
-	var j_spd := randf_range(0.92, 1.08)
+	# Per-kind bias × light per-spawn jitter (0.95–1.05 → ≤~10% apart worst case).
+	var j_hp := randf_range(0.95, 1.05)
+	var j_atk := randf_range(0.95, 1.05)
+	var j_def := randf_range(0.95, 1.05)
+	var j_spd := randf_range(0.95, 1.05)
 	def.level = int(stats["level"])
 	def.max_hp = maxi(1, int(round(float(stats["max_hp"]) * def.hp_mult * j_hp)))
 	def.attack = maxi(1, int(round(float(stats["attack"]) * def.attack_mult * j_atk)))

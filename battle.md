@@ -18,7 +18,7 @@ the playable Godot battle prototype. It describes the implementation, not planne
 | Karma fight | 2–3 **Human Bandit** at current primary terrain level band |
 | Player defaults | 100 HP, 5 ATK, 3 DEF, 4 SPD |
 | Level-up | Guaranteed MAX HP + 2 distinct random ATK/DEF/SPD, then 1-of-3 non-stat offer |
-| Enemy stats | Level curve × per-kind bias (HP/ATK/DEF/SPD) × ~±8–10% spawn jitter |
+| Enemy stats | Level curve × per-kind bias (HP/ATK/DEF/SPD) × spawn jitter ×0.95–1.05 (≤~10% apart) |
 | Zone clear | Win final Boss node → battle XP + zone bonus + Zone Cleared screen |
 | Player actions | Board **spells** via `SpellResolver` |
 | Enemy actions | Authored **skills** via `SkillResolver` (no casting board) |
