@@ -477,6 +477,9 @@ func spell_deck_count() -> int:
 func owns_spell(id: StringName) -> bool:
 	return _spells.has(id)
 
+func spell_acquired_at(id: StringName) -> int:
+	return int(_spell_acquired.get(id, 0))
+
 func is_in_spell_deck(id: StringName) -> bool:
 	return _spell_deck.has(id)
 
@@ -519,6 +522,9 @@ func fragment_deck_defs() -> Array[FragmentDefinition]:
 
 func fragment_deck_count() -> int:
 	return _fragment_deck.size()
+
+func fragment_acquired_at(id: StringName) -> int:
+	return int(_fragment_acquired.get(id, 0))
 
 func is_in_fragment_deck(id: StringName) -> bool:
 	return _fragment_deck.has(id)

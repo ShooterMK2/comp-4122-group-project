@@ -29,6 +29,10 @@ const DETAIL_HEIGHT := 132
 const SHAPE_CELL := 18
 const SHAPE_GAP := 2
 const LAYER_INDEX := 65
+# Shared content inset for All / Equipments / Spells / Fragments (max usable space).
+const CONTENT_MARGIN_X := 10
+const CONTENT_MARGIN_Y := 10
+const CONTENT_TOP_ROW_H := 40
 
 var _tab := 0
 var _selected: InventoryEntry = null
@@ -73,6 +77,7 @@ var _detail_hint: Label
 var _detail_shape_host: Control
 var _use_btn: Button
 var _deck_btn: Button
+var _equip_btn: Button
 var _action_bar: HBoxContainer
 
 func _ready() -> void:
@@ -202,15 +207,47 @@ func _build_tabs() -> Control:
 	col.add_child(back)
 	return panel
 
+func _apply_content_panel(panel: PanelContainer) -> void:
+	# Keep a visible panel fill, but zero theme content margins so every
+	# tab shares the same inset (CONTENT_MARGIN_* only).
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.1, 0.09, 0.78)
+	style.border_color = Color(0.55, 0.48, 0.35, 0.85)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 0
+	style.content_margin_top = 0
+	style.content_margin_right = 0
+	style.content_margin_bottom = 0
+	panel.add_theme_stylebox_override("panel", style)
+
+func _make_content_margin() -> MarginContainer:
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", CONTENT_MARGIN_X)
+	margin.add_theme_constant_override("margin_top", CONTENT_MARGIN_Y)
+	margin.add_theme_constant_override("margin_right", CONTENT_MARGIN_X)
+	margin.add_theme_constant_override("margin_bottom", CONTENT_MARGIN_Y)
+	return margin
+
+func _make_gold_top_row(gold_label: Label) -> HBoxContainer:
+	var top := HBoxContainer.new()
+	top.custom_minimum_size = Vector2(0, CONTENT_TOP_ROW_H)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer)
+	gold_label.add_theme_font_size_override("font_size", FONT_GOLD)
+	gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gold_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gold_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(gold_label)
+	return top
+
 func _build_list_mode() -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	_apply_content_panel(panel)
+	var margin := _make_content_margin()
 	panel.add_child(margin)
 
 	# List on top, short detail strip under it (same content column).
@@ -220,14 +257,8 @@ func _build_list_mode() -> Control:
 	list_col.add_theme_constant_override("separation", 10)
 	margin.add_child(list_col)
 
-	var top := HBoxContainer.new()
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(spacer)
 	_list_gold_label = Label.new()
-	_list_gold_label.add_theme_font_size_override("font_size", FONT_GOLD)
-	top.add_child(_list_gold_label)
-	list_col.add_child(top)
+	list_col.add_child(_make_gold_top_row(_list_gold_label))
 
 	_list_scroll = ScrollContainer.new()
 	_list_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -322,6 +353,14 @@ func _build_list_mode() -> Control:
 	_use_btn.add_theme_font_size_override("font_size", FONT_TAB)
 	_use_btn.pressed.connect(_on_use)
 	_action_bar.add_child(_use_btn)
+	_equip_btn = Button.new()
+	_equip_btn.text = "Equip"
+	_equip_btn.focus_mode = Control.FOCUS_NONE
+	_equip_btn.visible = false
+	_equip_btn.custom_minimum_size = Vector2(120, 40)
+	_equip_btn.add_theme_font_size_override("font_size", FONT_TAB)
+	_equip_btn.pressed.connect(_on_equip_toggle)
+	_action_bar.add_child(_equip_btn)
 	_deck_btn = Button.new()
 	_deck_btn.text = "Add to Deck"
 	_deck_btn.focus_mode = Control.FOCUS_NONE
@@ -337,28 +376,16 @@ func _build_deck_mode() -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_bottom", 10)
+	_apply_content_panel(panel)
+	var margin := _make_content_margin()
 	panel.add_child(margin)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	margin.add_child(col)
 
-	var top := HBoxContainer.new()
-	var tip := Label.new()
-	tip.text = "Drag, double-click, or right-click to move cards"
-	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tip.add_theme_font_size_override("font_size", FONT_SMALL)
-	tip.add_theme_color_override("font_color", Color(0.75, 0.7, 0.62, 0.9))
-	top.add_child(tip)
 	_deck_gold_label = Label.new()
-	_deck_gold_label.add_theme_font_size_override("font_size", FONT_GOLD)
-	top.add_child(_deck_gold_label)
-	col.add_child(top)
+	col.add_child(_make_gold_top_row(_deck_gold_label))
 
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -381,28 +408,15 @@ func _build_equip_mode() -> Control:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_bottom", 16)
+	_apply_content_panel(panel)
+	var margin := _make_content_margin()
 	panel.add_child(margin)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 18)
 	margin.add_child(col)
 
-	var top := HBoxContainer.new()
-	var heading := Label.new()
-	heading.text = "EQUIPMENT"
-	heading.add_theme_font_size_override("font_size", FONT_TITLE)
-	top.add_child(heading)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(spacer)
 	_equip_gold_label = Label.new()
-	_equip_gold_label.add_theme_font_size_override("font_size", FONT_GOLD)
-	top.add_child(_equip_gold_label)
-	col.add_child(top)
+	col.add_child(_make_gold_top_row(_equip_gold_label))
 
 	var doll := VBoxContainer.new()
 	doll.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -553,19 +567,13 @@ func _build_picker() -> void:
 	head.add_child(close_btn)
 	col.add_child(head)
 
-	var hint := Label.new()
-	hint.text = "Click equipped item to unequip. Deltas vs current slot."
-	hint.add_theme_font_size_override("font_size", FONT_SMALL)
-	hint.add_theme_color_override("font_color", Color(0.75, 0.7, 0.62, 0.9))
-	col.add_child(hint)
-
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 280)
 	col.add_child(scroll)
 	_picker_list = VBoxContainer.new()
 	_picker_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_picker_list.add_theme_constant_override("separation", 8)
+	_picker_list.add_theme_constant_override("separation", 10)
 	scroll.add_child(_picker_list)
 
 func _on_tab(index: int) -> void:
@@ -873,6 +881,7 @@ func _refresh_detail() -> void:
 	_detail_shape_host.visible = false
 	_detail_hint.visible = false
 	_use_btn.visible = false
+	_equip_btn.visible = false
 	_deck_btn.visible = false
 	_action_bar.visible = false
 	_clear_shape_host()
@@ -898,6 +907,12 @@ func _refresh_detail() -> void:
 	_detail_hint.visible = use_err != "" and use_err != "—"
 	_detail_hint.text = use_err if _detail_hint.visible else ""
 
+	var show_equip := _selected.category == ItemCategory.Kind.EQUIPMENT \
+			and _selected.ref is EquipmentDefinition
+	_equip_btn.visible = show_equip
+	if show_equip:
+		_equip_btn.text = "Unequip" if RunState.is_equipped(_selected.id) else "Equip"
+
 	var show_deck := _selected.category == ItemCategory.Kind.FRAGMENT \
 			or _selected.category == ItemCategory.Kind.SPELL
 	_deck_btn.visible = show_deck
@@ -911,7 +926,7 @@ func _refresh_detail() -> void:
 			_deck_btn.text = "In Deck — Remove"
 		else:
 			_deck_btn.text = "Add to Deck"
-	_action_bar.visible = show_use or show_deck
+	_action_bar.visible = show_use or show_equip or show_deck
 
 func _on_owned_filter_changed(element: int) -> void:
 	_owned_element_filter = element
@@ -1039,6 +1054,11 @@ func _sorted_spells(spells: Array[SpellDefinition]) -> Array[SpellDefinition]:
 		var lb := b.pattern.cells.size() if b.pattern != null else 0
 		if la != lb:
 			return la < lb
+		# Same element + level: newest acquisition first.
+		var sa := RunState.spell_acquired_at(a.id)
+		var sb := RunState.spell_acquired_at(b.id)
+		if sa != sb:
+			return sa > sb
 		return a.display_name < b.display_name)
 	return out
 
@@ -1053,6 +1073,11 @@ func _sorted_fragments(frags: Array[FragmentDefinition]) -> Array[FragmentDefini
 		var lb := b.fragment.cells.size() if b.fragment != null else 0
 		if la != lb:
 			return la < lb
+		# Same element + level: newest acquisition first.
+		var sa := RunState.fragment_acquired_at(a.id)
+		var sb := RunState.fragment_acquired_at(b.id)
+		if sa != sb:
+			return sa > sb
 		return a.display_name < b.display_name)
 	return out
 
@@ -1207,7 +1232,10 @@ func _populate_picker(slot: int) -> void:
 		else:
 			after_lo.equip(eq)
 		var after := _snapshot_with_loadout(after_lo)
-		var delta := _format_stat_deltas(before, after)
+
+		var block := VBoxContainer.new()
+		block.add_theme_constant_override("separation", 2)
+		_picker_list.add_child(block)
 
 		var row := Button.new()
 		row.focus_mode = Control.FOCUS_NONE
@@ -1216,26 +1244,36 @@ func _populate_picker(slot: int) -> void:
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row.add_theme_font_size_override("font_size", FONT_BODY)
 		row.add_theme_constant_override("icon_max_width", 48)
-		var mark := " [Equipped]" if equipped else ""
-		var delta_txt := ("  " + delta) if not delta.is_empty() else ""
-		row.text = "%s  x%d%s%s" % [entry.display_name(), entry.quantity, mark, delta_txt]
+		var mark := "  [Equipped]" if equipped else ""
+		row.text = "%s%s" % [entry.display_name(), mark]
 		row.icon = IconLookup.for_item_id(entry.id)
-		if not delta.is_empty():
-			# Tint helpful / harmful via modulate is too coarse; keep text suffix.
-			pass
 		row.pressed.connect(_on_picker_equip.bind(entry.id, slot))
-		_picker_list.add_child(row)
+		block.add_child(row)
 
-		if not delta.is_empty():
-			var delta_lab := Label.new()
-			delta_lab.text = "    → %s" % delta
-			delta_lab.add_theme_font_size_override("font_size", FONT_SMALL)
-			delta_lab.add_theme_color_override("font_color", _delta_color(before, after))
-			_picker_list.add_child(delta_lab)
+		# Exact stats/effects this item provides (not live loadout deltas).
+		var provided := _equipment_provided_text(eq)
+		if not provided.is_empty():
+			var stats_lab := Label.new()
+			stats_lab.text = provided
+			stats_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			stats_lab.add_theme_font_size_override("font_size", FONT_SMALL)
+			stats_lab.add_theme_color_override("font_color", Color(0.82, 0.78, 0.7, 1))
+			block.add_child(stats_lab)
+
+		# Live change vs current loadout — one colored label per changed stat.
+		var delta_row := _make_delta_stat_row(before, after)
+		if delta_row != null:
+			block.add_child(delta_row)
 	if not any:
 		var empty := Label.new()
 		empty.text = "(no gear for this slot)"
 		_picker_list.add_child(empty)
+
+func _equipment_provided_text(eq: EquipmentDefinition) -> String:
+	var bits: Array[String] = []
+	bits.append_array(eq.ui_stat_bits())
+	bits.append_array(eq.ui_effect_bits())
+	return ", ".join(bits)
 
 func _copy_loadout() -> EquipmentLoadout:
 	var lo := EquipmentLoadout.new()
@@ -1248,32 +1286,35 @@ func _snapshot_with_loadout(lo: EquipmentLoadout) -> PlayerStatSnapshot:
 		RunState.base_player(), lo, RunState.pending, RunState.level_bonuses(),
 		RunState.player_level, RunState.perm_start_shield)
 
-func _format_stat_deltas(before: PlayerStatSnapshot, after: PlayerStatSnapshot) -> String:
-	var parts: Array[String] = []
+func _make_delta_stat_row(before: PlayerStatSnapshot, after: PlayerStatSnapshot) -> Control:
+	var deltas: Array[Dictionary] = []
 	var da := after.attack() - before.attack()
 	var dd := after.defence() - before.defence()
 	var ds := after.speed() - before.speed()
 	var dh := after.max_hp() - before.max_hp()
 	if da != 0:
-		parts.append("ATK %+d" % da)
+		deltas.append({"text": "ATK %+d" % da, "v": float(da)})
 	if dd != 0:
-		parts.append("DEF %+d" % dd)
+		deltas.append({"text": "DEF %+d" % dd, "v": float(dd)})
 	if not is_zero_approx(ds):
-		parts.append("SPD %+.0f" % ds)
+		deltas.append({"text": "SPD %+.0f" % ds, "v": ds})
 	if dh != 0:
-		parts.append("MAX HP %+d" % dh)
-	return ", ".join(parts)
-
-func _delta_color(before: PlayerStatSnapshot, after: PlayerStatSnapshot) -> Color:
-	var score := (after.attack() - before.attack()) \
-			+ (after.defence() - before.defence()) \
-			+ int(after.speed() - before.speed()) \
-			+ (after.max_hp() - before.max_hp())
-	if score > 0:
-		return Color(0.45, 0.85, 0.5, 1)
-	if score < 0:
-		return Color(0.95, 0.55, 0.4, 1)
-	return Color(0.75, 0.7, 0.62, 0.9)
+		deltas.append({"text": "MAX HP %+d" % dh, "v": float(dh)})
+	if deltas.is_empty():
+		return null
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for d in deltas:
+		var lab := Label.new()
+		lab.text = str(d["text"])
+		lab.add_theme_font_size_override("font_size", FONT_SMALL)
+		var v: float = float(d["v"])
+		if v > 0.0:
+			lab.add_theme_color_override("font_color", Color(0.45, 0.85, 0.5, 1))
+		elif v < 0.0:
+			lab.add_theme_color_override("font_color", Color(0.95, 0.55, 0.4, 1))
+		row.add_child(lab)
+	return row
 
 func _on_picker_equip(id: StringName, slot: int) -> void:
 	if RunState.is_equipped(id):
@@ -1301,6 +1342,30 @@ func _on_use() -> void:
 	_refresh()
 	if _selected != null and _selected.id == used_id and _selected.category == used_cat:
 		_refresh_detail()
+
+func _on_equip_toggle() -> void:
+	if _selected == null or _selected.category != ItemCategory.Kind.EQUIPMENT:
+		return
+	var eq := _selected.ref as EquipmentDefinition
+	if eq == null:
+		return
+	var keep_id := _selected.id
+	var err := ""
+	if RunState.is_equipped(keep_id):
+		err = RunState.unequip_slot(eq.slot)
+	else:
+		err = RunState.equip_item(keep_id)
+	if not err.is_empty():
+		_detail_hint.visible = true
+		_detail_hint.text = err
+		return
+	_refresh()
+	# Reselect so the Equip/Unequip label updates.
+	for i in _list_entries.size():
+		if _list_entries[i].id == keep_id \
+				and _list_entries[i].category == ItemCategory.Kind.EQUIPMENT:
+			_select_index(i, false)
+			return
 
 func _on_deck() -> void:
 	if _selected == null:

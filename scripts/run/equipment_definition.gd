@@ -44,23 +44,22 @@ func ui_stat_bits() -> Array[String]:
 	return bits
 
 ## %-based effects and start-of-battle effects — qualitative, no exact percents.
+## "~Slight" for typical ~20% mods; stronger values (e.g. Shock Point 45%) omit Slight.
+const SLIGHT_PCT_MAX := 0.30
+
 func ui_effect_bits() -> Array[String]:
 	var bits: Array[String] = []
 	if not is_zero_approx(damage_dealt_bonus):
-		bits.append("Slight Damage Boost" if damage_dealt_bonus > 0.0 else "Slight Damage Reduced")
+		bits.append(_pct_effect_label("", "Damage", damage_dealt_bonus))
 	if not is_zero_approx(speed_mult):
-		bits.append("Slight Speed Boost" if speed_mult > 0.0 else "Slight Speed Reduced")
+		bits.append(_pct_effect_label("", "Speed", speed_mult))
 	if not is_zero_approx(max_hp_mult):
-		bits.append("Slight Max HP Boost" if max_hp_mult > 0.0 else "Slight Max HP Reduced")
+		bits.append(_pct_effect_label("", "Max HP", max_hp_mult))
 	for el in element_damage_bonuses.keys():
 		var pct := float(element_damage_bonuses[el])
 		if is_zero_approx(pct):
 			continue
-		var el_name := Elements.name_of(int(el))
-		if pct > 0.0:
-			bits.append("Slight %s Damage Boost" % el_name)
-		else:
-			bits.append("Slight %s Damage Reduced" % el_name)
+		bits.append(_pct_effect_label(Elements.name_of(int(el)), "Damage", pct))
 	_append_ui_passive(bits, passive, passive_amount)
 	_append_ui_passive(bits, passive2, passive2_amount)
 	match start_stat_buff:
@@ -89,14 +88,29 @@ func ui_detail_text() -> String:
 		parts.append(effects)
 	return " · ".join(parts)
 
+## e.g. ("Fire", "Damage", 0.20) -> "Slight Fire Damage Boost"
+##      ("Lightning", "Damage", 0.45) -> "Lightning Damage Boost"
+##      ("", "Speed", 0.20) -> "Slight Speed Boost"
+func _pct_effect_label(prefix: String, noun: String, pct: float) -> String:
+	var slight := absf(pct) <= SLIGHT_PCT_MAX
+	var head := "Slight " if slight else ""
+	var mid := ("%s %s" % [prefix, noun]).strip_edges() if not prefix.is_empty() else noun
+	var tail := "Boost" if pct > 0.0 else "Reduced"
+	return "%s%s %s" % [head, mid, tail]
+
 func _append_ui_passive(bits: Array[String], kind: int, amount: int) -> void:
 	match kind:
 		PassiveEffect.Kind.START_SHIELD:
 			bits.append("Start with %d additional Shield" % amount)
 		PassiveEffect.Kind.DAMAGE_RESISTANCE:
-			bits.append("Slight Damage Resistance")
+			# amount is percent (20 => Slight).
+			var slight := absf(float(amount)) <= SLIGHT_PCT_MAX * 100.0
+			bits.append(("%sDamage Resistance" % ("Slight " if slight else "")).strip_edges())
 		PassiveEffect.Kind.ELEMENT_DAMAGE_BONUS:
 			# Prefer element_damage_bonuses for named elements; keep a generic fallback.
-			bits.append("Slight Element Damage Boost" if amount >= 0 else "Slight Element Damage Reduced")
+			var slight := absf(float(amount)) <= SLIGHT_PCT_MAX * 100.0
+			var head := "Slight " if slight else ""
+			bits.append("%sElement Damage Boost" % head if amount >= 0 \
+					else "%sElement Damage Reduced" % head)
 		_:
 			pass
