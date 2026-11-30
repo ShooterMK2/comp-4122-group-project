@@ -91,9 +91,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.position.y = clampf(camera.position.y, viewport_half_height, map_height - viewport_half_height)	
 
 func _ensure_hud() -> void:
-	if has_node("RunHud"):
+	if has_node("RunHudLayer"):
 		return
-	# Gold top-left; Player Card bottom-left; backpack bottom-right.
+	# Bottom HUD bar: Player / Backpack left, gold right.
 	# Zone-clear XP is granted on winning the final map battle (no HUD button).
 	var hud_layer := CanvasLayer.new()
 	hud_layer.name = "RunHudLayer"
@@ -106,53 +106,139 @@ func _ensure_hud() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_layer.add_child(hud)
 
+	# One bottom bar: actions left, gold right — same content row height + outer margin.
+	const HUD_EDGE := 16.0
+	const HUD_ROW_H := 34.0
+	var bar := HBoxContainer.new()
+	bar.name = "HudBar"
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_left = HUD_EDGE
+	bar.offset_top = -HUD_EDGE - HUD_ROW_H
+	bar.offset_right = -HUD_EDGE
+	bar.offset_bottom = -HUD_EDGE
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 8)
+	bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	bar.clip_contents = false
+	hud.add_child(bar)
+
+	var actions := HBoxContainer.new()
+	actions.name = "HudActions"
+	actions.add_theme_constant_override("separation", 8)
+	actions.custom_minimum_size.y = HUD_ROW_H
+	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.mouse_filter = Control.MOUSE_FILTER_PASS
+	actions.clip_contents = false
+	bar.add_child(actions)
+
+	var player_btn := _make_hud_action_button(
+		"PlayerCardButton",
+		"Player",
+		"res://assets/ui/hud/hud_player.png",
+		HUD_ROW_H)
+	player_btn.pressed.connect(_on_player_card_pressed)
+	actions.add_child(player_btn)
+
+	var inv_btn := _make_hud_action_button(
+		"InventoryButton",
+		"Backpack",
+		"res://assets/ui/hud/hud_backpack.png",
+		HUD_ROW_H)
+	inv_btn.pressed.connect(func():
+		get_tree().change_scene_to_file("res://scenes/run/inventory_screen.tscn"))
+	actions.add_child(inv_btn)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(spacer)
+
+	# Match inventory scale: FONT_GOLD 33. Light fill + dark outline for map contrast.
 	var gold := Label.new()
 	gold.name = "GoldLabel"
 	gold.text = "$%d" % RunState.gold
-	gold.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	gold.offset_left = 12
-	gold.offset_top = 8
-	gold.offset_right = 200
-	gold.offset_bottom = 40
+	gold.add_theme_font_size_override("font_size", 33)
+	gold.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+	gold.add_theme_color_override("font_outline_color", Color(0.08, 0.07, 0.06, 0.9))
+	gold.add_theme_constant_override("outline_size", 6)
+	gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gold.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gold.custom_minimum_size.y = HUD_ROW_H
+	gold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(gold)
-
-	var player_btn := TextureButton.new()
-	player_btn.name = "PlayerCardButton"
-	player_btn.texture_normal = load("res://assets/ui/inventory/player_card.png")
-	player_btn.ignore_texture_size = true
-	player_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	player_btn.custom_minimum_size = Vector2(96, 96)
-	player_btn.focus_mode = Control.FOCUS_NONE
-	player_btn.tooltip_text = "Player Card"
-	player_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	player_btn.offset_left = 20
-	player_btn.offset_top = -116
-	player_btn.offset_right = 116
-	player_btn.offset_bottom = -20
-	player_btn.pressed.connect(_on_player_card_pressed)
-	hud.add_child(player_btn)
-
-	var inv := TextureButton.new()
-	inv.name = "InventoryButton"
-	inv.texture_normal = load("res://assets/ui/inventory/backpack.png")
-	inv.ignore_texture_size = true
-	inv.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	inv.custom_minimum_size = Vector2(96, 96)
-	inv.focus_mode = Control.FOCUS_NONE
-	inv.tooltip_text = "Inventory"
-	inv.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	inv.offset_left = -116
-	inv.offset_top = -116
-	inv.offset_right = -20
-	inv.offset_bottom = -20
-	inv.pressed.connect(func():
-		get_tree().change_scene_to_file("res://scenes/run/inventory_screen.tscn"))
-	hud.add_child(inv)
+	bar.add_child(gold)
 
 	RunState.changed.connect(func():
 		if is_instance_valid(gold):
 			gold.text = "$%d" % RunState.gold)
+
+func _make_hud_action_button(node_name: String, label: String, icon_path: String, row_h: float) -> Button:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.flat = true
+	btn.clip_contents = false
+	btn.custom_minimum_size = Vector2(0, row_h)
+	var empty := StyleBoxEmpty.new()
+	btn.add_theme_stylebox_override("normal", empty)
+	btn.add_theme_stylebox_override("hover", empty)
+	btn.add_theme_stylebox_override("pressed", empty)
+	btn.add_theme_stylebox_override("focus", empty)
+
+	# Content row only (icon + label). Underline is overlaid below so it
+	# does not push text off the shared bar baseline with gold.
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn.add_child(row)
+
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(28, 28)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tex: Texture2D = load(icon_path) as Texture2D
+	if tex != null:
+		icon.texture = tex
+	row.add_child(icon)
+
+	var lab := Label.new()
+	lab.text = label
+	lab.add_theme_font_size_override("font_size", 22)
+	lab.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+	lab.add_theme_color_override("font_outline_color", Color(0.08, 0.07, 0.06, 0.9))
+	lab.add_theme_constant_override("outline_size", 5)
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lab)
+
+	const UNDERLINE_GAP := 6.0
+	var underline := ColorRect.new()
+	underline.color = Color(0.96, 0.92, 0.84, 0.95)
+	underline.custom_minimum_size = Vector2(0, 2)
+	underline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	underline.modulate.a = 0.0
+	btn.add_child(underline)
+
+	var sync_layout := func() -> void:
+		var min_w: float = row.get_combined_minimum_size().x
+		btn.custom_minimum_size = Vector2(maxi(min_w, 1.0), row_h)
+		row.position = Vector2.ZERO
+		row.size = Vector2(btn.size.x, row_h)
+		underline.position = Vector2(0.0, row_h + UNDERLINE_GAP)
+		underline.size = Vector2(btn.size.x, 2.0)
+
+	btn.resized.connect(sync_layout)
+	btn.mouse_entered.connect(func(): underline.modulate.a = 1.0)
+	btn.mouse_exited.connect(func(): underline.modulate.a = 0.0)
+	call_deferred("_hud_sync_action_button", sync_layout)
+	return btn
+
+func _hud_sync_action_button(sync_layout: Callable) -> void:
+	if sync_layout.is_valid():
+		sync_layout.call()
 
 func _on_player_card_pressed() -> void:
 	if _player_card != null and _player_card.has_method("open"):

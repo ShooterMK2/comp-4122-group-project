@@ -307,11 +307,25 @@ func _build_equip_mode() -> Control:
 	doll.add_child(row_mid)
 	row_mid.add_child(_make_slot_widget(EquipmentSlot.Kind.WEAPON))
 	var avatar := PanelContainer.new()
+	avatar.name = "EquipAvatarHost"
 	avatar.custom_minimum_size = AVATAR_SIZE
-	var avatar_fill := ColorRect.new()
-	avatar_fill.color = Color(0.2, 0.45, 0.7, 1)
-	avatar_fill.custom_minimum_size = AVATAR_SIZE
-	avatar.add_child(avatar_fill)
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0, 0, 0, 0)
+	frame.set_border_width_all(2)
+	frame.border_color = Color(0.96, 0.92, 0.84, 0.85)
+	frame.set_corner_radius_all(4)
+	avatar.add_theme_stylebox_override("panel", frame)
+	var avatar_tex := TextureRect.new()
+	avatar_tex.name = "EquipAvatar"
+	avatar_tex.custom_minimum_size = AVATAR_SIZE - Vector2(4, 4)
+	avatar_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	avatar_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	avatar_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var art_name := PlayerDefinition.default_player().art_name
+	var tex: Texture2D = AssetLookup.character(art_name)
+	if tex != null:
+		avatar_tex.texture = tex
+	avatar.add_child(avatar_tex)
 	row_mid.add_child(avatar)
 	row_mid.add_child(_make_slot_widget(EquipmentSlot.Kind.ALT_ARMOUR))
 
@@ -537,9 +551,6 @@ func _update_deck_footer(filter: int) -> void:
 		_deck_footer.visible = true
 		_deck_footer.text = "Deck %d / Owned %d" % [
 			RunState.spell_deck_count(), RunState.list_entries(ItemCategory.Kind.SPELL).size()]
-	elif filter < 0:
-		_deck_footer.visible = true
-		_deck_footer.text = "Equip ultimate from Player Card on the map"
 	else:
 		_deck_footer.visible = false
 

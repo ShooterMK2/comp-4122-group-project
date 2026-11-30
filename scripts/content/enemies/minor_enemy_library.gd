@@ -210,7 +210,7 @@ static func _make(display_name: String, color: Color, weak: Array, strong: Array
 	e.attack = 4
 	e.defence = 2
 	e.speed = 3.0
-	e.art_name = "enemy_wooden_dummy.png"
+	e.art_name = _art_for(display_name)
 	e.placeholder_color = color
 	e.hp_mult = float(mults.get("hp", 1.0))
 	e.attack_mult = float(mults.get("atk", 1.0))
@@ -224,6 +224,12 @@ static func _make(display_name: String, color: Color, weak: Array, strong: Array
 		if s is SkillDefinition:
 			e.skills.append(s)
 	return e
+
+static func _art_for(display_name: String) -> String:
+	var key := display_name.strip_edges().to_lower().replace(" ", "_")
+	if key.begins_with("the_"):
+		key = key.substr(4)
+	return "enemy_%s.png" % key
 
 static func _to_int_array(raw: Array) -> Array[int]:
 	var out: Array[int] = []
