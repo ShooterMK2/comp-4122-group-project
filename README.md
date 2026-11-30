@@ -7,7 +7,7 @@
 - [x] Define base damage and the damage formula () - Lok
 - [x] Decide whether special grids are random or fixed ()
 - [x] Decide the boss ultimate interval ()
-- [x] Decide whether levels and talents exist (levels: yes, light run XP; talents: deferred)
+- [x] Decide whether levels exist (levels: yes, light run XP)
 - [x] Create the autoload singleton for run state ()
 
 ## 2. Core Battle System
@@ -33,7 +33,6 @@
 - [x] Implement the charging gauge () - Lok
 - [x] Implement FEVER mode: trigger, duration, effects () - Lok
 - [x] Implement the character ultimate (selectable ultimates; Overdrive = original charge damage burst)
-- [ ] Implement talents (element buffs, stat changes) **[deferred]** 
 - [x] Implement levels/progression (run Lv 1–120, battle+milestone XP, guaranteed HP + 2 random ATK/DEF/SPD + 1-of-3 non-stat pick; terrain minor pools; overlevel soft gap ~18; level HUD deferred) 
 
 ## 5. Enemy and Boss AI
@@ -150,7 +149,7 @@ pending next-battle modifiers, and **run leveling** (Lv 1–120).
 - Zone 1 **minor** battles roll 2–3 enemies from the node’s **primary terrain pool** (6 types; duplicates allowed). Levels follow terrain bands (None 1–4 … Volcano 16–20).
 - Elite (`8_0` / event): **The Noble Knight** + Soldiers I–III (Desert band); Boss (`12_0`): **The Inferno Being** (Volcano band). Flat gold on elite/boss win. Karma Fight uses **Human Bandit**.
 - Overlevel soft combat penalty (deal less / take more); harsh around **gap 18**.
-- Talents and on-HUD level display are **deferred**.
+- s and on-HUD level display are **deferred**.
 
 - Inventory UI: `scenes/run/inventory_screen.tscn`
 - Level-up modal: `scripts/run/ui/level_up_modal.gd`
