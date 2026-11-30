@@ -17,6 +17,7 @@ static func build_snapshot(base: PlayerDefinition, loadout: EquipmentLoadout,
 	snap.elemental_strengths = base.elemental_strengths.duplicate()
 	snap.art_name = base.art_name
 	snap.placeholder_color = base.placeholder_color
+	snap.item_start_shield = perm_start_shield
 	snap.start_shield = perm_start_shield
 	snap.damage_taken_multiplier = 1.0
 	for item in loadout.all_equipped():
@@ -37,6 +38,7 @@ static func build_snapshot(base: PlayerDefinition, loadout: EquipmentLoadout,
 		snap.item_attack += pending.item_attack
 		snap.item_defence += pending.item_defence
 		snap.item_speed += pending.item_speed
+		snap.item_start_shield += pending.start_shield
 		snap.start_shield += pending.start_shield
 		_merge_element_bonuses(snap.element_spell_damage_mult, pending.element_spell_damage_mult)
 	snap.level_max_hp = int(level_bonuses.get("max_hp", 0))
@@ -52,6 +54,7 @@ static func _merge_element_bonuses(dest: Dictionary, src: Dictionary) -> void:
 static func _apply_passive(snap: PlayerStatSnapshot, kind: int, amount: int) -> void:
 	match kind:
 		PassiveEffect.Kind.START_SHIELD:
+			snap.equip_start_shield += amount
 			snap.start_shield += amount
 		PassiveEffect.Kind.DAMAGE_RESISTANCE:
 			# amount is percent reduction (20 => ×0.8); stack multiplicatively.

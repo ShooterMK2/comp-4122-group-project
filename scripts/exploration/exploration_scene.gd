@@ -2,7 +2,7 @@ extends Control
 
 const MAP_NODE_SCENE = preload("res://scenes/exploration/map_node.tscn")
 const LevelUpModalScript = preload("res://scripts/run/ui/level_up_modal.gd")
-const PlayerCardOverlayScript = preload("res://scripts/run/ui/player_card_overlay.gd")
+const PlayerCardOverlayScene = preload("res://scenes/run/player_card_overlay.tscn")
 const InventoryScreenScene = preload("res://scenes/run/inventory_screen.tscn")
 const EventModalScript = preload("res://scenes/exploration/event_scene.tscn")
 
@@ -63,7 +63,7 @@ func _ready() -> void:
 		RunState.pending_node_to_clear = ""
 	generate_map_graph()
 	_ensure_hud()
-	_player_card = PlayerCardOverlayScript.new()
+	_player_card = PlayerCardOverlayScene.instantiate()
 	add_child(_player_card)
 	_inventory = InventoryScreenScene.instantiate()
 	add_child(_inventory)
@@ -230,7 +230,7 @@ func _make_hud_action_button(node_name: String, label: String, icon_path: String
 
 	var sync_layout := func() -> void:
 		var min_w: float = row.get_combined_minimum_size().x
-		btn.custom_minimum_size = Vector2(maxi(min_w, 1.0), row_h)
+		btn.custom_minimum_size = Vector2(maxf(min_w, 1.0), row_h)
 		row.position = Vector2.ZERO
 		row.size = Vector2(btn.size.x, row_h)
 		underline.position = Vector2(0.0, row_h + UNDERLINE_GAP)

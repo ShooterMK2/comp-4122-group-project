@@ -396,6 +396,10 @@ func _sort_entries(a: InventoryEntry, b: InventoryEntry) -> bool:
 			var key_b := _equipment_sort_key(eq_b)
 			if key_a != key_b:
 				return key_a > key_b
+	# Consumables: use-effect group > better amount > element/ATK-DEF-SPD seq > newest.
+	if a.category == ItemCategory.Kind.CONSUMABLE \
+			and b.category == ItemCategory.Kind.CONSUMABLE:
+		return _sort_consumables(a, b)
 	if a.acquired_at != b.acquired_at:
 		return a.acquired_at > b.acquired_at  # newest first within group
 	return a.display_name() < b.display_name()
@@ -406,6 +410,69 @@ func _equipment_sort_key(eq: EquipmentDefinition) -> int:
 			return eq.bonus_attack
 		EquipmentSlot.Kind.ARMOUR, EquipmentSlot.Kind.ALT_ARMOUR:
 			return eq.bonus_defence
+		_:
+			return 0
+
+func _sort_consumables(a: InventoryEntry, b: InventoryEntry) -> bool:
+	var ca := a.ref as ConsumableDefinition
+	var cb := b.ref as ConsumableDefinition
+	if ca == null or cb == null:
+		if a.acquired_at != b.acquired_at:
+			return a.acquired_at > b.acquired_at
+		return a.display_name() < b.display_name()
+	var ga := _consumable_group_rank(ca)
+	var gb := _consumable_group_rank(cb)
+	if ga != gb:
+		return ga < gb
+	# Better effect (higher use_amount) first within the same group.
+	if ca.use_amount != cb.use_amount:
+		return ca.use_amount > cb.use_amount
+	# Element / ATK-DEF-SPD sequence inside families that share a group.
+	var sa := _consumable_sequence_key(ca)
+	var sb := _consumable_sequence_key(cb)
+	if sa != sb:
+		return sa < sb
+	if a.acquired_at != b.acquired_at:
+		return a.acquired_at > b.acquired_at
+	return a.display_name() < b.display_name()
+
+func _consumable_group_rank(c: ConsumableDefinition) -> int:
+	# Distinct use-effect families; ATK/DEF/SPD stay adjacent for sequence sorting.
+	match c.use_effect:
+		UseEffect.Kind.HEAL_HP:
+			return 0
+		UseEffect.Kind.START_SHIELD:
+			return 1
+		UseEffect.Kind.TEMP_MAX_HP:
+			return 2
+		UseEffect.Kind.TEMP_ATK, UseEffect.Kind.TEMP_DEF, UseEffect.Kind.TEMP_SPD:
+			return 3
+		UseEffect.Kind.FIRE_SPELL_DAMAGE, UseEffect.Kind.ELEMENT_SPELL_DAMAGE:
+			return 4
+		UseEffect.Kind.PERM_MAX_HP:
+			return 5
+		UseEffect.Kind.PERM_ATK, UseEffect.Kind.PERM_DEF, UseEffect.Kind.PERM_SPD:
+			return 6
+		UseEffect.Kind.PERM_START_SHIELD:
+			return 7
+		UseEffect.Kind.GAIN_GOLD:
+			return 8
+		_:
+			return 99
+
+func _consumable_sequence_key(c: ConsumableDefinition) -> int:
+	# ATK → DEF → SPD within temp/perm stat families; Fire→…→Dark for boosters.
+	match c.use_effect:
+		UseEffect.Kind.TEMP_ATK, UseEffect.Kind.PERM_ATK:
+			return 0
+		UseEffect.Kind.TEMP_DEF, UseEffect.Kind.PERM_DEF:
+			return 1
+		UseEffect.Kind.TEMP_SPD, UseEffect.Kind.PERM_SPD:
+			return 2
+		UseEffect.Kind.FIRE_SPELL_DAMAGE:
+			return int(Elements.Element.FIRE)
+		UseEffect.Kind.ELEMENT_SPELL_DAMAGE:
+			return int(c.use_element)
 		_:
 			return 0
 

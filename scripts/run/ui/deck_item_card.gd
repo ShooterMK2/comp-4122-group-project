@@ -169,13 +169,13 @@ func _fill_shape(cells: Array[Vector2i], elements: Array[int]) -> void:
 				var tex: Texture2D = Elements.texture_of(e)
 				if tex != null:
 					rect.color = Color(0, 0, 0, 0)
-					var tr := TextureRect.new()
-					tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-					tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					tr.texture = tex
-					tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					rect.add_child(tr)
+					var tile := TextureRect.new()
+					tile.set_anchors_preset(Control.PRESET_FULL_RECT)
+					tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					tile.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					tile.texture = tex
+					tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					rect.add_child(tile)
 				else:
 					rect.color = Elements.color_of(e)
 			else:

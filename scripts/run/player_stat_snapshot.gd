@@ -20,6 +20,9 @@ var level_attack: int = 0
 var level_defence: int = 0
 var level_speed: float = 0.0
 var start_shield: int = 0
+## Breakdown for start shield (character base is always 0 today).
+var equip_start_shield: int = 0
+var item_start_shield: int = 0
 ## Incoming damage multiplier (1.0 = normal; 0.8 = 20% resistance).
 var damage_taken_multiplier: float = 1.0
 ## Additive spell damage by element (0.20 = +20%; may be negative).

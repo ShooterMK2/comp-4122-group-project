@@ -45,10 +45,14 @@ var _list_gold_label: Label
 var _equip_gold_label: Label
 var _deck_gold_label: Label
 var _equip_hp_label: Label
-var _equip_stat_labels: Dictionary = {}
+var _equip_hp_bar: ProgressBar
+## key -> { total: Label, base: Label, equip: Label, item: Label }
+var _equip_stat_rows: Dictionary = {}
 var _slot_buttons: Dictionary = {}
 var _slot_icons: Dictionary = {}
+var _slot_silhouettes: Dictionary = {}
 var _slot_labels: Dictionary = {}
+var _slot_label_min_h := 44.0
 
 var _list: VBoxContainer
 var _list_scroll: ScrollContainer
@@ -63,6 +67,7 @@ var _deck_mode: Control
 var _deck_zone: DeckDropZone
 var _owned_zone: DeckDropZone
 var _owned_element_filter: int = -1  # -1 = All
+var _deck_element_filter: int = -1  # -1 = All
 var _content_host: Control
 var _picker: PanelContainer
 var _picker_list: VBoxContainer
@@ -393,8 +398,9 @@ func _build_deck_mode() -> Control:
 	col.add_child(row)
 
 	_deck_zone = DeckDropZone.new()
-	_deck_zone.configure("Deck", &"deck", false)
+	_deck_zone.configure("Deck", &"deck", true)
 	_deck_zone.card_dropped.connect(_on_deck_card_dropped.bind(&"deck"))
+	_deck_zone.filter_changed.connect(_on_deck_filter_changed)
 	row.add_child(_deck_zone)
 
 	_owned_zone = DeckDropZone.new()
@@ -423,12 +429,13 @@ func _build_equip_mode() -> Control:
 	doll.add_theme_constant_override("separation", 18)
 	col.add_child(doll)
 
+	# Top: Armour | Alt Armour. Mid: Weapon | Avatar | Accessory.
 	var row_top := HBoxContainer.new()
 	row_top.alignment = BoxContainer.ALIGNMENT_CENTER
 	row_top.add_theme_constant_override("separation", 36)
 	doll.add_child(row_top)
 	row_top.add_child(_make_slot_widget(EquipmentSlot.Kind.ARMOUR))
-	row_top.add_child(_make_slot_widget(EquipmentSlot.Kind.ACCESSORY))
+	row_top.add_child(_make_slot_widget(EquipmentSlot.Kind.ALT_ARMOUR))
 
 	var row_mid := HBoxContainer.new()
 	row_mid.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -456,38 +463,139 @@ func _build_equip_mode() -> Control:
 		avatar_tex.texture = tex
 	avatar.add_child(avatar_tex)
 	row_mid.add_child(avatar)
-	row_mid.add_child(_make_slot_widget(EquipmentSlot.Kind.ALT_ARMOUR))
+	row_mid.add_child(_make_slot_widget(EquipmentSlot.Kind.ACCESSORY))
+
+	var hp_host := Control.new()
+	hp_host.custom_minimum_size = Vector2(0, 32)
+	hp_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(hp_host)
+
+	_equip_hp_bar = ProgressBar.new()
+	_equip_hp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_equip_hp_bar.show_percentage = false
+	_equip_hp_bar.max_value = 100.0
+	_equip_hp_bar.value = 100.0
+	_equip_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Darker fill = current HP; lighter track = remaining toward Max HP.
+	var hp_bg := StyleBoxFlat.new()
+	hp_bg.bg_color = Color(0.72, 0.55, 0.52, 0.95)
+	hp_bg.set_corner_radius_all(4)
+	hp_bg.set_content_margin_all(2)
+	var hp_fill := StyleBoxFlat.new()
+	hp_fill.bg_color = Color(0.42, 0.12, 0.12, 1.0)
+	hp_fill.set_corner_radius_all(3)
+	_equip_hp_bar.add_theme_stylebox_override("background", hp_bg)
+	_equip_hp_bar.add_theme_stylebox_override("fill", hp_fill)
+	hp_host.add_child(_equip_hp_bar)
 
 	_equip_hp_label = Label.new()
+	_equip_hp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_equip_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_equip_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_equip_hp_label.add_theme_font_size_override("font_size", FONT_BODY)
-	col.add_child(_equip_hp_label)
-
-	var hp_bar := ProgressBar.new()
-	hp_bar.name = "EquipHpBar"
-	hp_bar.custom_minimum_size = Vector2(0, 28)
-	hp_bar.show_percentage = false
-	hp_bar.max_value = 100
-	col.add_child(hp_bar)
+	_equip_hp_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.90, 1.0))
+	_equip_hp_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_equip_hp_label.add_theme_constant_override("outline_size", 3)
+	_equip_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_host.add_child(_equip_hp_label)
 
 	var stats := VBoxContainer.new()
-	stats.add_theme_constant_override("separation", 8)
+	stats.add_theme_constant_override("separation", 14)
 	col.add_child(stats)
-	for key in ["ATK", "DEF", "SPD", "MAXHP"]:
-		var lab := Label.new()
-		lab.add_theme_font_size_override("font_size", FONT_BODY)
-		_equip_stat_labels[key] = lab
-		stats.add_child(lab)
+	var char_icon := IconLookup.load_tex("res://assets/icons/stats/base_character.png")
+	var gear_icon := IconLookup.load_tex("res://assets/icons/stats/equip_gear.png")
+	var item_icon := IconLookup.load_tex("res://assets/icons/stats/item_permanent.png")
+	const STAT_META := [
+		{"key": "ATK", "label": "Attack", "icon": "res://assets/icons/stats/stat_atk.png"},
+		{"key": "DEF", "label": "Defence", "icon": "res://assets/icons/stats/stat_def.png"},
+		{"key": "SPD", "label": "Speed", "icon": "res://assets/icons/stats/stat_spd.png"},
+		{"key": "MAXHP", "label": "Max HP", "icon": "res://assets/icons/stats/stat_max_hp.png"},
+		{"key": "SHIELD", "label": "Shield", "icon": "res://assets/icons/stats/stat_shield.png"},
+	]
+	for meta in STAT_META:
+		stats.add_child(_make_equip_stat_row(meta, char_icon, gear_icon, item_icon))
 	return panel
 
+func _make_equip_stat_row(meta: Dictionary, char_icon: Texture2D, gear_icon: Texture2D,
+		item_icon: Texture2D) -> Control:
+	var key: String = meta["key"]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	# Fixed-width title slot so totals/attributes share one column start.
+	var title_slot := Control.new()
+	title_slot.custom_minimum_size = Vector2(200, 32)
+	row.add_child(title_slot)
+	var title := HBoxContainer.new()
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.add_theme_constant_override("separation", 8)
+	title_slot.add_child(title)
+	var type_icon := TextureRect.new()
+	type_icon.custom_minimum_size = Vector2(28, 28)
+	type_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	type_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	type_icon.texture = IconLookup.load_tex(meta["icon"])
+	type_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_child(type_icon)
+	var name_lab := Label.new()
+	name_lab.text = "%s =" % meta["label"]
+	name_lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lab.add_theme_font_size_override("font_size", FONT_BODY)
+	name_lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_child(name_lab)
+	var total := Label.new()
+	total.add_theme_font_size_override("font_size", FONT_BODY)
+	# Wide enough for 5-digit totals; left-aligned so columns share one start edge.
+	total.custom_minimum_size = Vector2(84, 0)
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	total.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(total)
+	var base_val := _equip_stat_icon_value(row, char_icon, "Base + level")
+	var equip_val := _equip_stat_icon_value(row, gear_icon, "Equipped gear", 130)
+	var item_val := _equip_stat_icon_value(row, item_icon, "Items / permanents")
+	_equip_stat_rows[key] = {
+		"total": total,
+		"base": base_val,
+		"equip": equip_val,
+		"item": item_val,
+	}
+	return row
+
+func _equip_stat_icon_value(parent: Control, tex: Texture2D, tip: String,
+		value_min_w: float = 84.0) -> Label:
+	var chip := HBoxContainer.new()
+	# Icon + value (may include gear mult suffix), left-aligned number.
+	chip.custom_minimum_size = Vector2(36.0 + value_min_w, 0)
+	chip.add_theme_constant_override("separation", 6)
+	chip.tooltip_text = tip
+	parent.add_child(chip)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(28, 28)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = tex
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(icon)
+	var lab := Label.new()
+	lab.add_theme_font_size_override("font_size", FONT_BODY)
+	lab.custom_minimum_size = Vector2(value_min_w, 0)
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(lab)
+	return lab
+
 func _make_slot_widget(slot: int) -> Control:
-	var wrap := VBoxContainer.new()
-	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	wrap.add_theme_constant_override("separation", 8)
+	# Fixed outer size so equipping never resizes the doll layout.
+	var slot_box := VBoxContainer.new()
+	slot_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	slot_box.custom_minimum_size = Vector2(SLOT_SIZE.x + 12, SLOT_SIZE.y + _slot_label_min_h + 8)
+	slot_box.add_theme_constant_override("separation", 6)
 
 	var btn := Button.new()
 	btn.custom_minimum_size = SLOT_SIZE
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.focus_mode = Control.FOCUS_NONE
+	btn.clip_contents = true
 	btn.pressed.connect(_on_slot_pressed.bind(slot))
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.12, 0.11, 0.1, 0.85)
@@ -500,6 +608,20 @@ func _make_slot_widget(slot: int) -> Control:
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", hover)
 
+	# Black type silhouette sits behind the equipped item icon.
+	var silhouette := TextureRect.new()
+	silhouette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	silhouette.offset_left = 18
+	silhouette.offset_top = 18
+	silhouette.offset_right = -18
+	silhouette.offset_bottom = -18
+	silhouette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	silhouette.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	silhouette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	silhouette.texture = _slot_type_silhouette(slot)
+	silhouette.modulate = Color(0, 0, 0, 0.62)
+	btn.add_child(silhouette)
+
 	var icon := TextureRect.new()
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 	icon.offset_left = 10
@@ -511,17 +633,26 @@ func _make_slot_widget(slot: int) -> Control:
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(icon)
 
-	wrap.add_child(btn)
+	slot_box.add_child(btn)
 	var name_lab := Label.new()
 	name_lab.text = EquipmentSlot.display_name(slot)
 	name_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lab.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	name_lab.custom_minimum_size = Vector2(SLOT_SIZE.x, _slot_label_min_h)
+	name_lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_lab.max_lines_visible = 2
+	name_lab.clip_text = true
 	name_lab.add_theme_font_size_override("font_size", FONT_SMALL)
-	wrap.add_child(name_lab)
+	slot_box.add_child(name_lab)
 
 	_slot_buttons[slot] = btn
 	_slot_icons[slot] = icon
+	_slot_silhouettes[slot] = silhouette
 	_slot_labels[slot] = name_lab
-	return wrap
+	return slot_box
+
+func _slot_type_silhouette(slot: int) -> Texture2D:
+	return IconLookup.for_equipment_slot(slot)
 
 func _build_picker() -> void:
 	_picker_dim = ColorRect.new()
@@ -581,8 +712,11 @@ func _on_tab(index: int) -> void:
 	for i in _tab_buttons.size():
 		_tab_buttons[i].button_pressed = i == index
 	_owned_element_filter = -1
+	_deck_element_filter = -1
 	if _owned_zone != null:
 		_owned_zone.reset_filter_ui()
+	if _deck_zone != null:
+		_deck_zone.reset_filter_ui()
 	_clear_selection()
 	_close_picker()
 	_apply_mode_visibility()
@@ -620,28 +754,65 @@ func _refresh_stats_common() -> void:
 	_equip_gold_label.text = gold
 	if _deck_gold_label:
 		_deck_gold_label.text = gold
-	_equip_hp_label.text = "HP: %d / %d" % [RunState.run_hp, snap.max_hp()]
-	_equip_stat_labels["ATK"].text = snap.format_attack()
-	_equip_stat_labels["DEF"].text = snap.format_defence()
-	_equip_stat_labels["SPD"].text = snap.format_speed()
-	_equip_stat_labels["MAXHP"].text = snap.format_max_hp()
-	var bar := _equip_mode.find_child("EquipHpBar", true, false) as ProgressBar
-	if bar:
-		bar.max_value = snap.max_hp()
-		bar.value = RunState.run_hp
+	var cur_hp := RunState.run_hp
+	var max_hp := snap.max_hp()
+	_equip_hp_label.text = "HP: %d / %d" % [cur_hp, max_hp]
+	if _equip_hp_bar:
+		_equip_hp_bar.max_value = maxi(1, max_hp)
+		_equip_hp_bar.value = clampi(cur_hp, 0, max_hp)
+	_fill_equip_stat_row("ATK", snap.attack(),
+		snap.base_attack + snap.level_attack, snap.equip_attack, snap.item_attack)
+	_fill_equip_stat_row("DEF", snap.defence(),
+		snap.base_defence + snap.level_defence, snap.equip_defence, snap.item_defence)
+	_fill_equip_stat_row("SPD", int(round(snap.speed())),
+		int(round(snap.base_speed + snap.level_speed)),
+		int(round(snap.equip_speed)), int(round(snap.item_speed)),
+		snap.speed_mult)
+	_fill_equip_stat_row("MAXHP", snap.max_hp(),
+		snap.base_max_hp + snap.level_max_hp, snap.equip_max_hp, snap.item_max_hp,
+		snap.max_hp_mult)
+	_fill_equip_stat_row("SHIELD", snap.start_shield,
+		0, snap.equip_start_shield, snap.item_start_shield)
+
+func _format_equip_value(equip: int, mult: float) -> String:
+	if is_zero_approx(mult):
+		return str(equip)
+	var factor := 1.0 + mult
+	var s := "%.2f" % factor
+	while s.ends_with("0"):
+		s = s.substr(0, s.length() - 1)
+	if s.ends_with("."):
+		s = s.substr(0, s.length() - 1)
+	return "%d (x%s)" % [equip, s]
+
+func _fill_equip_stat_row(key: String, total: int, base_incl_level: int, equip: int,
+		item: int, mult: float = 0.0) -> void:
+	var row: Dictionary = _equip_stat_rows.get(key, {})
+	if row.is_empty():
+		return
+	(row["total"] as Label).text = str(total)
+	(row["base"] as Label).text = str(base_incl_level)
+	(row["equip"] as Label).text = _format_equip_value(equip, mult)
+	(row["item"] as Label).text = str(item)
 
 func _refresh_equip_slots() -> void:
 	for slot in _slot_icons.keys():
 		var icon: TextureRect = _slot_icons[slot]
+		var silhouette: TextureRect = _slot_silhouettes.get(slot)
 		var eq: EquipmentDefinition = RunState.loadout.get_equipped(slot)
 		if eq != null:
 			icon.texture = IconLookup.for_item_id(eq.id)
 			icon.modulate = Color.WHITE
+			if silhouette:
+				silhouette.visible = false
+			# Fixed 2-line label height prevents slot boxes from resizing.
 			_slot_labels[slot].text = "%s\n%s" % [EquipmentSlot.display_name(slot), eq.display_name]
 		else:
 			icon.texture = null
-			icon.modulate = Color(1, 1, 1, 0.35)
-			_slot_labels[slot].text = EquipmentSlot.display_name(slot)
+			if silhouette:
+				silhouette.visible = true
+				silhouette.modulate = Color(0, 0, 0, 0.62)
+			_slot_labels[slot].text = "%s\n " % EquipmentSlot.display_name(slot)
 
 func _refresh_list() -> void:
 	for c in _list.get_children():
@@ -932,6 +1103,10 @@ func _on_owned_filter_changed(element: int) -> void:
 	_owned_element_filter = element
 	_refresh_deck_mode()
 
+func _on_deck_filter_changed(element: int) -> void:
+	_deck_element_filter = element
+	_refresh_deck_mode()
+
 func _refresh_deck_mode() -> void:
 	if _deck_zone == null or _owned_zone == null:
 		return
@@ -943,8 +1118,10 @@ func _refresh_deck_mode() -> void:
 	if is_spell:
 		var deck_spells := _sorted_spells(RunState.spell_deck())
 		for spell in deck_spells:
+			if _deck_element_filter >= 0 and spell.primary_element() != _deck_element_filter:
+				continue
 			_deck_zone.add_card(_make_spell_card(spell, &"deck", true))
-		var empty := RunConfig.SPELL_DECK_SIZE - deck_spells.size()
+		var empty := RunConfig.SPELL_DECK_SIZE - RunState.spell_deck_count()
 		if empty > 0:
 			_deck_zone.add_empty_slots(empty)
 		var owned_spells: Array[SpellDefinition] = []
@@ -968,8 +1145,11 @@ func _refresh_deck_mode() -> void:
 	else:
 		var deck_frags := _sorted_fragments(RunState.fragment_deck_defs())
 		for frag in deck_frags:
+			if _deck_element_filter >= 0 \
+					and _fragment_primary_element(frag) != _deck_element_filter:
+				continue
 			_deck_zone.add_card(_make_fragment_card(frag, &"deck", true))
-		var empty_f := RunConfig.FRAGMENT_DECK_SIZE - deck_frags.size()
+		var empty_f := RunConfig.FRAGMENT_DECK_SIZE - RunState.fragment_deck_count()
 		if empty_f > 0:
 			_deck_zone.add_empty_slots(empty_f)
 		var owned_frags: Array[FragmentDefinition] = []
@@ -1192,13 +1372,13 @@ func _populate_shape_preview(entry: InventoryEntry) -> void:
 				var tex: Texture2D = Elements.texture_of(e)
 				if tex != null:
 					cell.color = Color(0, 0, 0, 0)
-					var tr := TextureRect.new()
-					tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-					tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					tr.texture = tex
-					tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					cell.add_child(tr)
+					var tile := TextureRect.new()
+					tile.set_anchors_preset(Control.PRESET_FULL_RECT)
+					tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					tile.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					tile.texture = tex
+					tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					cell.add_child(tile)
 				else:
 					cell.color = Elements.color_of(e)
 			else:

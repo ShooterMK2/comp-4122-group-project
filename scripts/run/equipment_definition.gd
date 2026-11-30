@@ -43,6 +43,27 @@ func ui_stat_bits() -> Array[String]:
 		bits.append("MAX HP %+d" % bonus_max_hp)
 	return bits
 
+## Flat-stat deltas vs another piece (null = empty slot). Skips zero deltas.
+func ui_diff_bits(other: EquipmentDefinition) -> Array[String]:
+	var o_atk := other.bonus_attack if other != null else 0
+	var o_def := other.bonus_defence if other != null else 0
+	var o_spd := other.bonus_speed if other != null else 0.0
+	var o_hp := other.bonus_max_hp if other != null else 0
+	var bits: Array[String] = []
+	var d_atk := bonus_attack - o_atk
+	var d_def := bonus_defence - o_def
+	var d_spd := bonus_speed - o_spd
+	var d_hp := bonus_max_hp - o_hp
+	if d_atk != 0:
+		bits.append("ATK %+d" % d_atk)
+	if d_def != 0:
+		bits.append("DEF %+d" % d_def)
+	if not is_zero_approx(d_spd):
+		bits.append("SPD %+.0f" % d_spd)
+	if d_hp != 0:
+		bits.append("MAX HP %+d" % d_hp)
+	return bits
+
 ## %-based effects and start-of-battle effects — qualitative, no exact percents.
 ## "~Slight" for typical ~20% mods; stronger values (e.g. Shock Point 45%) omit Slight.
 const SLIGHT_PCT_MAX := 0.30

@@ -62,15 +62,23 @@ func configure(title: String, zone: StringName, with_filters: bool = false) -> v
 			var btn := Button.new()
 			btn.toggle_mode = true
 			btn.focus_mode = Control.FOCUS_NONE
-			btn.custom_minimum_size = Vector2(0, 28)
+			btn.custom_minimum_size = Vector2(34, 34)
 			btn.add_theme_font_size_override("font_size", 14)
+			btn.expand_icon = true
+			btn.add_theme_constant_override("icon_max_width", 22)
 			if el < 0:
 				btn.text = "All"
+				btn.custom_minimum_size = Vector2(40, 34)
 				btn.button_pressed = true
 			else:
-				btn.text = Elements.name_of(el).substr(0, 1)
+				btn.text = ""
 				btn.tooltip_text = Elements.name_of(el)
-				btn.add_theme_color_override("font_color", Elements.color_of(el))
+				var icon := Elements.filter_icon_of(el)
+				if icon != null:
+					btn.icon = icon
+				else:
+					btn.text = Elements.letter_of(el)
+					btn.add_theme_color_override("font_color", Elements.color_of(el))
 			btn.pressed.connect(_on_filter_pressed.bind(el))
 			_filter_bar.add_child(btn)
 			_filter_buttons.append(btn)
