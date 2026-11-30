@@ -324,81 +324,16 @@ func _format_equipment_float(eq: EquipmentDefinition) -> String:
 	var blurb := eq.description.strip_edges().trim_suffix(".")
 	if not blurb.is_empty():
 		parts.append(blurb)
-	var stats := _equipment_stats_text(eq)
+	var stats := ", ".join(eq.ui_stat_bits())
 	if not stats.is_empty():
 		parts.append(stats)
-	var special := _passive_text(eq)
-	if not special.is_empty():
-		parts.append(special)
+	var effects := ", ".join(eq.ui_effect_bits())
+	if not effects.is_empty():
+		parts.append(effects)
 	return ", ".join(parts)
 
-func _equipment_stats_text(eq: EquipmentDefinition) -> String:
-	var bits: Array[String] = []
-	if eq.bonus_attack != 0:
-		bits.append("ATK %+d" % eq.bonus_attack)
-	if eq.bonus_defence != 0:
-		bits.append("DEF %+d" % eq.bonus_defence)
-	if not is_zero_approx(eq.bonus_speed):
-		bits.append("SPD %+.0f" % eq.bonus_speed)
-	if eq.bonus_max_hp != 0:
-		bits.append("MAX HP %+d" % eq.bonus_max_hp)
-	if not is_zero_approx(eq.max_hp_mult):
-		bits.append("MAX HP %+.0f%%" % (eq.max_hp_mult * 100.0))
-	if not is_zero_approx(eq.speed_mult):
-		bits.append("SPD ×%.2f" % (1.0 + eq.speed_mult))
-	if not is_zero_approx(eq.damage_dealt_bonus):
-		bits.append("Damage %+.0f%%" % (eq.damage_dealt_bonus * 100.0))
-	for el in eq.element_damage_bonuses.keys():
-		var pct := float(eq.element_damage_bonuses[el]) * 100.0
-		bits.append("%s spell %+.0f%%" % [_element_label(int(el)), pct])
-	return ", ".join(bits)
-
-func _passive_text(eq: EquipmentDefinition) -> String:
-	var bits: Array[String] = []
-	_append_passive_bit(bits, eq.passive, eq.passive_amount)
-	_append_passive_bit(bits, eq.passive2, eq.passive2_amount)
-	match eq.start_stat_buff:
-		EquipmentDefinition.START_BUFF_ATK:
-			bits.append("Start ATK buff")
-		EquipmentDefinition.START_BUFF_DEF:
-			bits.append("Start DEF buff")
-		EquipmentDefinition.START_BUFF_SPD:
-			bits.append("Start SPD buff")
-		EquipmentDefinition.START_BUFF_RANDOM:
-			bits.append("Start random ATK/DEF/SPD buff")
-		_:
-			pass
-	return ", ".join(bits)
-
-func _append_passive_bit(bits: Array[String], kind: int, amount: int) -> void:
-	match kind:
-		PassiveEffect.Kind.START_SHIELD:
-			bits.append("+%d Start Shield" % amount)
-		PassiveEffect.Kind.ELEMENT_DAMAGE_BONUS:
-			bits.append("+%d Element damage bonus" % amount)
-		PassiveEffect.Kind.DAMAGE_RESISTANCE:
-			bits.append("Slight Damage Resistance (%d%%)" % amount)
-		_:
-			pass
-
 func _element_label(element: int) -> String:
-	match element:
-		Elements.Element.FIRE:
-			return "Fire"
-		Elements.Element.ICE:
-			return "Ice"
-		Elements.Element.EARTH:
-			return "Earth"
-		Elements.Element.WIND:
-			return "Wind"
-		Elements.Element.LIGHTNING:
-			return "Lightning"
-		Elements.Element.DARK:
-			return "Dark"
-		Elements.Element.UNIVERSAL:
-			return "Universal"
-		_:
-			return "Element"
+	return Elements.name_of(element) if Elements.is_valid(element) else "Element"
 
 func _build_picker(root: Control) -> void:
 	_picker = PanelContainer.new()

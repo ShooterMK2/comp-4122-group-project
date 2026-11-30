@@ -3,6 +3,7 @@ extends Control
 const MAP_NODE_SCENE = preload("res://scenes/exploration/map_node.tscn")
 const LevelUpModalScript = preload("res://scripts/run/ui/level_up_modal.gd")
 const PlayerCardOverlayScript = preload("res://scripts/run/ui/player_card_overlay.gd")
+const InventoryScreenScene = preload("res://scenes/run/inventory_screen.tscn")
 const EventModalScript = preload("res://scenes/exploration/event_scene.tscn")
 
 @onready var camera = $Camera2D
@@ -50,6 +51,7 @@ var map_nodes: Array = []
 var connections: Dictionary = {}			# Format: { "Next_Node": ["Last_Node_1", "Last_Node_2"] }
 var _level_up_modal: CanvasLayer
 var _player_card: CanvasLayer
+var _inventory: CanvasLayer
 var _event_scene: CanvasLayer
 var start_layer = 0
 var _pending_node_after_karma: Control = null
@@ -63,6 +65,8 @@ func _ready() -> void:
 	_ensure_hud()
 	_player_card = PlayerCardOverlayScript.new()
 	add_child(_player_card)
+	_inventory = InventoryScreenScene.instantiate()
+	add_child(_inventory)
 	_level_up_modal = LevelUpModalScript.new()
 	add_child(_level_up_modal)
 	_level_up_modal.offer_chosen.connect(_on_level_up_offer_chosen)
@@ -79,6 +83,9 @@ func _ready() -> void:
 	ScreenTransition.fade_in()
 	
 func _unhandled_input(event: InputEvent) -> void:
+	if (_inventory != null and _inventory.visible) \
+			or (_player_card != null and _player_card.visible):
+		return
 	# Mouse wheel events: scroll the camera
 	if event is InputEventMouseButton and event.pressed:
 		var scroll_speed := 20.0
@@ -88,7 +95,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera.position.y += scroll_speed
 		var viewport_half_height = get_viewport_rect().size.y / 2.0
 		var map_height = 2276.0
-		camera.position.y = clampf(camera.position.y, viewport_half_height, map_height - viewport_half_height)	
+		camera.position.y = clampf(camera.position.y, viewport_half_height, map_height - viewport_half_height)
 
 func _ensure_hud() -> void:
 	if has_node("RunHudLayer"):
@@ -145,8 +152,7 @@ func _ensure_hud() -> void:
 		"Backpack",
 		"res://assets/ui/hud/hud_backpack.png",
 		HUD_ROW_H)
-	inv_btn.pressed.connect(func():
-		get_tree().change_scene_to_file("res://scenes/run/inventory_screen.tscn"))
+	inv_btn.pressed.connect(_on_inventory_pressed)
 	actions.add_child(inv_btn)
 
 	var spacer := Control.new()
@@ -241,8 +247,16 @@ func _hud_sync_action_button(sync_layout: Callable) -> void:
 		sync_layout.call()
 
 func _on_player_card_pressed() -> void:
+	if _inventory != null and _inventory.visible and _inventory.has_method("close"):
+		_inventory.close()
 	if _player_card != null and _player_card.has_method("open"):
 		_player_card.open()
+
+func _on_inventory_pressed() -> void:
+	if _player_card != null and _player_card.visible and _player_card.has_method("close"):
+		_player_card.close()
+	if _inventory != null and _inventory.has_method("open"):
+		_inventory.open()
 
 func _present_next_level_up() -> void:
 	if not RunState.has_pending_level_ups():

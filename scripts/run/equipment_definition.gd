@@ -29,3 +29,74 @@ const START_BUFF_RANDOM := -2
 
 func category() -> int:
 	return ItemCategory.Kind.EQUIPMENT
+
+## Flat stat bonuses with exact values (ATK +7, DEF +2, …).
+func ui_stat_bits() -> Array[String]:
+	var bits: Array[String] = []
+	if bonus_attack != 0:
+		bits.append("ATK %+d" % bonus_attack)
+	if bonus_defence != 0:
+		bits.append("DEF %+d" % bonus_defence)
+	if not is_zero_approx(bonus_speed):
+		bits.append("SPD %+.0f" % bonus_speed)
+	if bonus_max_hp != 0:
+		bits.append("MAX HP %+d" % bonus_max_hp)
+	return bits
+
+## %-based effects and start-of-battle effects — qualitative, no exact percents.
+func ui_effect_bits() -> Array[String]:
+	var bits: Array[String] = []
+	if not is_zero_approx(damage_dealt_bonus):
+		bits.append("Slight Damage Boost" if damage_dealt_bonus > 0.0 else "Slight Damage Reduced")
+	if not is_zero_approx(speed_mult):
+		bits.append("Slight Speed Boost" if speed_mult > 0.0 else "Slight Speed Reduced")
+	if not is_zero_approx(max_hp_mult):
+		bits.append("Slight Max HP Boost" if max_hp_mult > 0.0 else "Slight Max HP Reduced")
+	for el in element_damage_bonuses.keys():
+		var pct := float(element_damage_bonuses[el])
+		if is_zero_approx(pct):
+			continue
+		var el_name := Elements.name_of(int(el))
+		if pct > 0.0:
+			bits.append("Slight %s Damage Boost" % el_name)
+		else:
+			bits.append("Slight %s Damage Reduced" % el_name)
+	_append_ui_passive(bits, passive, passive_amount)
+	_append_ui_passive(bits, passive2, passive2_amount)
+	match start_stat_buff:
+		START_BUFF_ATK:
+			bits.append("Start with Attack Buff")
+		START_BUFF_DEF:
+			bits.append("Start with Defence Buff")
+		START_BUFF_SPD:
+			bits.append("Start with Speed Buff")
+		START_BUFF_RANDOM:
+			bits.append("Start with a Random Attack/Defence/Speed Buff")
+		_:
+			pass
+	return bits
+
+func ui_detail_text() -> String:
+	var parts: Array[String] = []
+	var blurb := description.strip_edges()
+	if not blurb.is_empty():
+		parts.append(blurb)
+	var stats := ", ".join(ui_stat_bits())
+	if not stats.is_empty():
+		parts.append(stats)
+	var effects := ", ".join(ui_effect_bits())
+	if not effects.is_empty():
+		parts.append(effects)
+	return " · ".join(parts)
+
+func _append_ui_passive(bits: Array[String], kind: int, amount: int) -> void:
+	match kind:
+		PassiveEffect.Kind.START_SHIELD:
+			bits.append("Start with %d additional Shield" % amount)
+		PassiveEffect.Kind.DAMAGE_RESISTANCE:
+			bits.append("Slight Damage Resistance")
+		PassiveEffect.Kind.ELEMENT_DAMAGE_BONUS:
+			# Prefer element_damage_bonuses for named elements; keep a generic fallback.
+			bits.append("Slight Element Damage Boost" if amount >= 0 else "Slight Element Damage Reduced")
+		_:
+			pass

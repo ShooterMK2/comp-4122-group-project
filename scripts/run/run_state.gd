@@ -383,9 +383,31 @@ func _sort_entries(a: InventoryEntry, b: InventoryEntry) -> bool:
 	var rb := ItemCategory.group_rank(b.category)
 	if ra != rb:
 		return ra < rb
+	# Equipments (All page): Weapon > Armour > Alt Armour > Accessory,
+	# then +ATK (weapons) / +DEF (armours), newest first within that.
+	if a.category == ItemCategory.Kind.EQUIPMENT \
+			and b.category == ItemCategory.Kind.EQUIPMENT:
+		var eq_a := a.ref as EquipmentDefinition
+		var eq_b := b.ref as EquipmentDefinition
+		if eq_a != null and eq_b != null:
+			if eq_a.slot != eq_b.slot:
+				return int(eq_a.slot) < int(eq_b.slot)
+			var key_a := _equipment_sort_key(eq_a)
+			var key_b := _equipment_sort_key(eq_b)
+			if key_a != key_b:
+				return key_a > key_b
 	if a.acquired_at != b.acquired_at:
 		return a.acquired_at > b.acquired_at  # newest first within group
 	return a.display_name() < b.display_name()
+
+func _equipment_sort_key(eq: EquipmentDefinition) -> int:
+	match eq.slot:
+		EquipmentSlot.Kind.WEAPON:
+			return eq.bonus_attack
+		EquipmentSlot.Kind.ARMOUR, EquipmentSlot.Kind.ALT_ARMOUR:
+			return eq.bonus_defence
+		_:
+			return 0
 
 func get_item(id: StringName) -> InventoryEntry:
 	return _items.get(id, null) as InventoryEntry

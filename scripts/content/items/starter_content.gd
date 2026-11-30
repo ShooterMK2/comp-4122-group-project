@@ -63,7 +63,7 @@ static func protective_ring() -> ConsumableDefinition:
 	var c := ConsumableDefinition.new()
 	c.id = &"protective_ring"
 	c.display_name = "Protective Ring"
-	c.description = "Next Battle: +2 Shields"
+	c.description = "Next Battle: Start with 2 additional Shield"
 	c.use_effect = UseEffect.Kind.START_SHIELD
 	c.use_amount = 2
 	c.max_stack = 99
@@ -113,7 +113,7 @@ static func barrier_charm() -> ConsumableDefinition:
 	var c := ConsumableDefinition.new()
 	c.id = &"barrier_charm"
 	c.display_name = "Barrier Charm"
-	c.description = "Next Battle: +4 Shields"
+	c.description = "Next Battle: Start with 4 additional Shield"
 	c.use_effect = UseEffect.Kind.START_SHIELD
 	c.use_amount = RunConfig.BARRIER_CHARM_SHIELD
 	c.max_stack = 99
@@ -229,7 +229,7 @@ static func shield_of_hero() -> ImportantDefinition:
 	var i := ImportantDefinition.new()
 	i.id = &"shield_of_hero"
 	i.display_name = "Shield of Hero"
-	i.description = "+3 Shields in the start of the battle permanently"
+	i.description = "Permanently: Start with 3 additional Shield"
 	i.usable = true
 	i.consumed_on_use = true
 	i.use_effect = UseEffect.Kind.PERM_START_SHIELD
