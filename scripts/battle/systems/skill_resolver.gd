@@ -61,7 +61,7 @@ static func cast(skill: SkillDefinition, caster: CombatantState, chosen: Combata
 	for fx in skill.effects:
 		match fx.kind:
 			K.STAT_BUFF:
-				var buff_turns := fx.amount2 if fx.amount2 > 0 else randi_range(2, 3)
+				var buff_turns := fx.amount2 if fx.amount2 > 0 else 3
 				target.apply_stat_mod(fx.amount, true, buff_turns)
 				notes.append("+%s %d turns" % [["ATK", "DEF", "SPD"][clampi(fx.amount, 0, 2)], buff_turns])
 			K.STAT_DEBUFF:

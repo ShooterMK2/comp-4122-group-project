@@ -22,7 +22,7 @@ static func soldier_i() -> EnemyDefinition:
 			Color(0.55, 0.42, 0.32),
 			[E.FIRE, E.ICE, E.LIGHTNING], [E.WIND], [
 				SkillDefinition.make_support(&"sol_i_rally", "Rally Atk", TK.ALLY_ELITE, [
-					SkillEffect.stat_buff(0, 0),  # 0 turns → roll 2–3 at cast
+					SkillEffect.stat_buff(0, 3),
 				]),
 				SkillDefinition.make_attack(&"sol_i_vl1", "Skirmish", Tier.VERY_LIGHT),
 				SkillDefinition.make_attack(&"sol_i_vl2", "Skirmish", Tier.VERY_LIGHT),
@@ -35,7 +35,7 @@ static func soldier_ii() -> EnemyDefinition:
 			Color(0.48, 0.50, 0.58),
 			[E.ICE, E.EARTH, E.LIGHTNING], [E.DARK], [
 				SkillDefinition.make_support(&"sol_ii_guard", "Rally Def", TK.ALLY_ELITE, [
-					SkillEffect.stat_buff(1, 0),
+					SkillEffect.stat_buff(1, 3),
 				]),
 				SkillDefinition.make_attack(&"sol_ii_vl1", "Skirmish", Tier.VERY_LIGHT),
 				SkillDefinition.make_attack(&"sol_ii_vl2", "Skirmish", Tier.VERY_LIGHT),
@@ -48,7 +48,7 @@ static func soldier_iii() -> EnemyDefinition:
 			Color(0.42, 0.55, 0.45),
 			[E.ICE, E.WIND, E.LIGHTNING], [E.EARTH], [
 				SkillDefinition.make_support(&"sol_iii_haste", "Rally Spd", TK.ALLY_ELITE, [
-					SkillEffect.stat_buff(2, 0),
+					SkillEffect.stat_buff(2, 3),
 				]),
 				SkillDefinition.make_attack(&"sol_iii_vl1", "Skirmish", Tier.VERY_LIGHT),
 				SkillDefinition.make_attack(&"sol_iii_vl2", "Skirmish", Tier.VERY_LIGHT),

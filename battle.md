@@ -304,7 +304,7 @@ Very Heavy `10`.
 
 ### Boss — The Inferno Being
 
-Cycle: Med → Med → Heavy → random self ATK/DEF/SPD buff (2–3t) → Med → Med → Scorch 3t.
+Cycle: Med → Med → Heavy → random self ATK/DEF/SPD buff (3t) → Med → Med → Scorch 3t.
 
 | Interval (own actions) | Insert |
 |---|---|
@@ -324,14 +324,15 @@ Rule: if an enemy has any elemental strength, it must have at least one weakness
 
 ### Enemy ailments (`AilmentTypes`)
 
-Separate from player elemental `StatusTypes`. Duration-only; re-apply
-**refreshes** duration; **no stacks**. Burn (status) and Scorch (ailment) can
+Separate from player elemental `StatusTypes`. Re-apply **stacks** duration.
+Minors wait **6 turns** before casting the same buff/debuff/ailment again
+(cycle fills with an Attack meanwhile). Burn (status) and Scorch (ailment) can
 coexist; UI labels Scorch distinctly.
 
 | Ailment | Default turns | Rule |
 |---|---:|---|
 | **Poison** | 3 | End of turn: 4 fixed direct damage, then duration ticks |
-| **Shock** | 2 | Start of turn: 40% chance to skip the action; duration still ticks |
+| **Shock** | 3 | Start of turn: 40% chance to skip the action; duration still ticks |
 | **Weaken** | 3 | Outgoing damage × 0.70 |
 | **Slow** | 3 | Effective Speed × 0.70 |
 | **Expose** | 3 | Incoming damage × 1.30 |

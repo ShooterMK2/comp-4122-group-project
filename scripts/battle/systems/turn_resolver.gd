@@ -51,9 +51,10 @@ static func run_enemy_action(state: BattleState, i: int, _log: Array[String]) ->
 		if e.behavior_id != &"":
 			EnemyScriptedAi.run_action(state, i, state.board, _log)
 		else:
-			var skill := EnemyIntentSystem.pick_skill(state.enemy_defs[i], state.turn)
+			var skill := EnemyIntentSystem.pick_skill(state.enemy_defs[i], state.turn, e)
 			if skill != null:
 				SkillResolver.cast(skill, e, state.player, state, _log)
+				EnemyIntentSystem.mark_effects_cast(e, skill, state.turn)
 			else:
 				_log.append("%s stands still." % e.display_name)
 

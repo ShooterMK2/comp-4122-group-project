@@ -26,7 +26,7 @@ var elemental_weaknesses: Array[int] = []
 var elemental_strengths: Array[int] = []
 var shield := 0
 var statuses := {}
-var ailments := {}  # AilmentTypes.Ailment -> turns remaining (no stacks)
+var ailments := {}  # AilmentTypes.Ailment -> turns remaining (durations stack)
 var break_rank := EnemyDefinition.Rank.MINOR
 var break_hits := 0
 var break_threshold := 0
@@ -38,6 +38,8 @@ var ai_cycle_index := 0
 ## none | charge_ult | fire_ult | postponed | charge_terrain | fire_terrain
 var ai_mode: StringName = &"none"
 var ai_postponed_index := -1
+## Minor AI: effect key -> last battle turn it was cast (buff_0, debuff_1, ailment_2, …).
+var ai_effect_last_turn: Dictionary = {}
 
 func _init(p_name: String = "", p_max_hp: int = 1, p_level: int = 1,
 		p_attack: int = 1, p_defence: int = 0) -> void:
@@ -129,6 +131,7 @@ func duplicate_state() -> CombatantState:
 	c.ai_cycle_index = ai_cycle_index
 	c.ai_mode = ai_mode
 	c.ai_postponed_index = ai_postponed_index
+	c.ai_effect_last_turn = ai_effect_last_turn.duplicate()
 	c.is_player = is_player
 	c.compare_level = compare_level
 	return c
@@ -143,7 +146,7 @@ func apply_ailment(a: int, duration: int) -> void:
 	if duration <= 0:
 		ailments.erase(a)
 		return
-	ailments[a] = duration  # refresh; no stacks
+	ailments[a] = get_ailment(a) + duration  # stack duration
 
 func tick_ailments() -> void:
 	var keys: Array = ailments.keys()

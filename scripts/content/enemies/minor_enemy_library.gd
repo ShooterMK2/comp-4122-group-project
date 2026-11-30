@@ -46,13 +46,13 @@ static func _none() -> Array[EnemyDefinition]:
 		], {"hp": 1.25, "atk": 0.90, "def": 1.15, "spd": 0.75}),
 		_make("Scarecrow Scout", Color(0.7, 0.6, 0.3), [E.FIRE], [E.WIND, E.EARTH], [
 			SkillDefinition.make_support(&"rattle", "Rattle", TK.HOSTILE, [
-				SkillEffect.stat_debuff(2, 2),
+				SkillEffect.stat_debuff(2, 3),
 			]),
 			SkillDefinition.make_attack(&"straw_jab", "Straw Jab", Tier.LIGHT),
 		], {"hp": 0.75, "atk": 0.95, "def": 0.70, "spd": 1.15}),
 		_make("Road Wisp", Color(0.75, 0.85, 1.0), [E.DARK], [E.LIGHTNING, E.WIND], [
 			SkillDefinition.make_attack(&"spark_touch", "Spark Touch", Tier.LIGHT),
-			SkillDefinition.make_ailment(&"static_snap", "Static Snap", A.SHOCK, 2),
+			SkillDefinition.make_ailment(&"static_snap", "Static Snap", A.SHOCK, 3),
 		], {"hp": 0.70, "atk": 1.10, "def": 0.65, "spd": 1.30}),
 		_make("Carrion Crow", Color(0.2, 0.2, 0.25), [E.LIGHTNING], [E.WIND, E.DARK], [
 			SkillDefinition.make_attack(&"peck", "Peck", Tier.LIGHT),
@@ -85,7 +85,7 @@ static func _snow() -> Array[EnemyDefinition]:
 		], {"hp": 1.20, "atk": 0.85, "def": 1.10, "spd": 0.60}),
 		_make("Rime Bat", Color(0.6, 0.65, 0.8), [E.LIGHTNING], [E.ICE, E.WIND], [
 			SkillDefinition.make_attack(&"rime_bite", "Rime Bite", Tier.LIGHT),
-			SkillDefinition.make_ailment(&"wing_shock", "Wing Shock", A.SHOCK, 2),
+			SkillDefinition.make_ailment(&"wing_shock", "Wing Shock", A.SHOCK, 3),
 		], {"hp": 0.70, "atk": 1.00, "def": 0.70, "spd": 1.40}),
 		_make("Frozen Marionette", Color(0.75, 0.8, 0.9), [E.FIRE], [E.ICE, E.DARK], [
 			SkillDefinition.make_support(&"cut_strings", "Cut Strings", TK.HOSTILE, [
@@ -101,7 +101,7 @@ static func _forest() -> Array[EnemyDefinition]:
 		_make("Thorn Boar", Color(0.45, 0.55, 0.3), [E.FIRE, E.ICE], [E.EARTH], [
 			SkillDefinition.make_attack(&"gore", "Gore", Tier.MEDIUM),
 			SkillDefinition.make_support(&"frenzy", "Frenzy", TK.SELF, [
-				SkillEffect.stat_buff(0, 2),
+				SkillEffect.stat_buff(0, 3),
 			]),
 		], {"hp": 1.15, "atk": 1.25, "def": 1.05, "spd": 0.90}),
 		_make("Canopy Sprite", Color(0.4, 0.8, 0.5), [E.DARK, E.ICE], [E.WIND, E.EARTH], [
@@ -144,7 +144,7 @@ static func _desert() -> Array[EnemyDefinition]:
 		_make("Mirage Jackal", Color(0.75, 0.6, 0.4), [E.ICE], [E.FIRE, E.WIND], [
 			SkillDefinition.make_attack(&"mirage_bite", "Mirage Bite", Tier.LIGHT),
 			SkillDefinition.make_support(&"heat_haze", "Heat Haze", TK.SELF, [
-				SkillEffect.stat_buff(2, 2),
+				SkillEffect.stat_buff(2, 3),
 			]),
 		], {"hp": 0.85, "atk": 1.05, "def": 0.80, "spd": 1.35}),
 		_make("Cactus Brute", Color(0.4, 0.65, 0.3), [E.FIRE, E.ICE], [E.EARTH], [
@@ -168,13 +168,13 @@ static func _volcano() -> Array[EnemyDefinition]:
 			SkillDefinition.make_attack(&"magma_ram", "Magma Ram", Tier.MEDIUM),
 			SkillDefinition.make_attack(&"eruption_horn", "Eruption Horn", Tier.HEAVY),
 			SkillDefinition.make_support(&"shell_heat", "Shell Heat", TK.SELF, [
-				SkillEffect.stat_buff(1, 2),
+				SkillEffect.stat_buff(1, 3),
 			]),
 		], {"hp": 1.20, "atk": 1.15, "def": 1.25, "spd": 0.80}),
 		_make("Ember Imp", Color(0.95, 0.4, 0.2), [E.ICE], [E.FIRE, E.DARK], [
 			SkillDefinition.make_attack(&"ember_poke", "Ember Poke", Tier.MEDIUM),
 			SkillDefinition.make_support(&"kindle", "Kindle", TK.SELF, [
-				SkillEffect.stat_buff(0, 2),
+				SkillEffect.stat_buff(0, 3),
 			]),
 		], {"hp": 0.70, "atk": 1.15, "def": 0.65, "spd": 1.40}),
 		_make("Ash Elemental", Color(0.45, 0.4, 0.4), [E.ICE, E.WIND], [E.FIRE, E.LIGHTNING], [
@@ -189,12 +189,12 @@ static func _volcano() -> Array[EnemyDefinition]:
 		], {"hp": 1.30, "atk": 1.00, "def": 1.45, "spd": 0.55}),
 		_make("Lava Skitter", Color(0.9, 0.45, 0.15), [E.ICE], [E.FIRE], [
 			SkillDefinition.make_attack(&"skitter_bite", "Skitter Bite", Tier.MEDIUM),
-			SkillDefinition.make_ailment(&"spark_frenzy", "Spark Frenzy", A.SHOCK, 2),
+			SkillDefinition.make_ailment(&"spark_frenzy", "Spark Frenzy", A.SHOCK, 3),
 		], {"hp": 0.75, "atk": 1.05, "def": 0.75, "spd": 1.35}),
 		_make("Cinder Drake Pup", Color(0.8, 0.3, 0.2), [E.ICE], [E.FIRE, E.WIND, E.DARK], [
 			SkillDefinition.make_attack(&"cinder_breath", "Cinder Breath", Tier.HEAVY),
 			SkillDefinition.make_support(&"drake_rage", "Drake Rage", TK.SELF, [
-				SkillEffect.stat_buff(0, 2),
+				SkillEffect.stat_buff(0, 3),
 			]),
 		], {"hp": 1.15, "atk": 1.30, "def": 1.05, "spd": 1.05}),
 	]

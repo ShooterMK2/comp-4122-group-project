@@ -100,11 +100,11 @@ const SKILL_ATTACK_POWER_MEDIUM := 4
 const SKILL_ATTACK_POWER_HEAVY := 7
 const SKILL_ATTACK_POWER_VERY_HEAVY := 10
 
-# ---------- Enemy ailments (duration-only, not StatusTypes) ----------
+# ---------- Enemy ailments (not StatusTypes); durations stack on re-apply ----------
 const AILMENT_POISON_DAMAGE := 4          # L1 anchor; scales with P(L)
 const AILMENT_POISON_DEFAULT_TURNS := 3
 const AILMENT_SHOCK_CHANCE := 0.40
-const AILMENT_SHOCK_DEFAULT_TURNS := 2
+const AILMENT_SHOCK_DEFAULT_TURNS := 3
 const AILMENT_WEAKEN_MULTIPLIER := 0.70   # outgoing damage while Weakened
 const AILMENT_WEAKEN_DEFAULT_TURNS := 3
 const AILMENT_SLOW_MULTIPLIER := 0.70     # effective Speed while Slowed
@@ -114,6 +114,8 @@ const AILMENT_EXPOSE_DEFAULT_TURNS := 3
 const AILMENT_SCORCH_MAX_HP_FRACTION := 0.05  # Scorch: % max HP (does not use P(L))
 const AILMENT_SCORCH_DEFAULT_TURNS := 3
 const SKILL_STAT_MOD_TURNS_DEFAULT := 3
+## Minors cannot re-cast the same buff/debuff/ailment effect sooner than this many turns.
+const MINOR_EFFECT_RECAST_COOLDOWN := 6
 
 # ---------- Elite / Boss intervals (own action counts) ----------
 const KNIGHT_ULT_INTERVAL := 8

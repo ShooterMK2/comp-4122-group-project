@@ -1,15 +1,61 @@
 class_name EnemyIntentSystem
 extends RefCounted
 
-static func pick_skill(def: EnemyDefinition, turn: int) -> SkillDefinition:
+const K := SkillEffect.Kind
+
+static func pick_skill(def: EnemyDefinition, turn: int,
+		caster: CombatantState = null) -> SkillDefinition:
 	if def == null or def.skills.is_empty():
 		return null
-	return def.skills[(maxi(turn, 1) - 1) % def.skills.size()]
+	var skill: SkillDefinition = def.skills[(maxi(turn, 1) - 1) % def.skills.size()]
+	# Minors: same buff/debuff/ailment needs MINOR_EFFECT_RECAST_COOLDOWN turns between casts.
+	if caster != null and not caster.is_player and caster.behavior_id == &"" \
+			and _effect_on_cooldown(caster, skill, turn):
+		return _filler_attack(def, skill)
+	return skill
+
+static func effect_keys(skill: SkillDefinition) -> Array[String]:
+	var keys: Array[String] = []
+	if skill == null:
+		return keys
+	for fx in skill.effects:
+		match fx.kind:
+			K.STAT_BUFF:
+				keys.append("buff_%d" % clampi(fx.amount, 0, 2))
+			K.STAT_DEBUFF:
+				keys.append("debuff_%d" % clampi(fx.amount, 0, 2))
+			K.APPLY_AILMENT:
+				keys.append("ailment_%d" % fx.amount)
+	return keys
+
+static func _effect_on_cooldown(caster: CombatantState, skill: SkillDefinition, turn: int) -> bool:
+	var cd := BattleConfig.MINOR_EFFECT_RECAST_COOLDOWN
+	for key in effect_keys(skill):
+		var last: int = int(caster.ai_effect_last_turn.get(key, -9999))
+		if turn - last < cd:
+			return true
+	return false
+
+static func _filler_attack(def: EnemyDefinition, blocked: SkillDefinition) -> SkillDefinition:
+	for s in def.skills:
+		if s != null and s.kind == SkillDefinition.SkillKind.ATTACK and s != blocked:
+			return s
+	for s in def.skills:
+		if s != null and s.kind == SkillDefinition.SkillKind.ATTACK:
+			return s
+	return SkillDefinition.make_attack(&"minor_filler_strike", "Strike",
+			SkillDefinition.AttackTier.LIGHT)
+
+static func mark_effects_cast(caster: CombatantState, skill: SkillDefinition, turn: int) -> void:
+	if caster == null or skill == null or caster.is_player or caster.behavior_id != &"":
+		return
+	for key in effect_keys(skill):
+		caster.ai_effect_last_turn[key] = turn
 
 # {"name", "kind", "damage", "heal", "skill"}
 static func get_intent(def: EnemyDefinition, turn: int,
 		caster: CombatantState = null) -> Dictionary:
-	return get_intent_from_skill(pick_skill(def, turn), caster)
+	return get_intent_from_skill(pick_skill(def, turn, caster), caster)
 
 static func get_intent_from_skill(skill: SkillDefinition,
 		caster: CombatantState = null) -> Dictionary:

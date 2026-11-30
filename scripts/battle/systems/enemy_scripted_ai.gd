@@ -37,9 +37,10 @@ static func run_action(state: BattleState, enemy_index: int, board: CastingBoard
 	var e := state.enemies[enemy_index]
 	var def := state.enemy_defs[enemy_index]
 	if e.behavior_id == &"":
-		var skill := EnemyIntentSystem.pick_skill(def, state.turn)
+		var skill := EnemyIntentSystem.pick_skill(def, state.turn, e)
 		if skill != null:
 			SkillResolver.cast(skill, e, state.player, state, _log)
+			EnemyIntentSystem.mark_effects_cast(e, skill, state.turn)
 		else:
 			_log.append("%s stands still." % e.display_name)
 		return
@@ -184,7 +185,7 @@ static func _soldier_heal_knight(state: BattleState, soldier: CombatantState,
 
 static func _random_self_buff(e: CombatantState, _log: Array[String]) -> void:
 	var stat := randi_range(0, 2)
-	var turns := randi_range(2, 3)
+	var turns := 3
 	e.apply_stat_mod(stat, true, turns)
 	var names := ["ATK", "DEF", "SPD"]
 	_log.append("%s steels itself (+%s %d turns)." % [e.display_name, names[stat], turns])
