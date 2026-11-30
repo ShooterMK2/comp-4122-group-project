@@ -55,6 +55,7 @@ var _inventory: CanvasLayer
 var _event_scene: CanvasLayer
 var start_layer = 0
 var _pending_node_after_karma: Control = null
+var _overlay_busy := false
 
 func _ready() -> void:
 	if RunState.pending_node_to_clear != "":
@@ -83,7 +84,8 @@ func _ready() -> void:
 	ScreenTransition.fade_in()
 	
 func _unhandled_input(event: InputEvent) -> void:
-	if (_inventory != null and _inventory.visible) \
+	if _overlay_busy \
+			or (_inventory != null and _inventory.visible) \
 			or (_player_card != null and _player_card.visible):
 		return
 	# Mouse wheel events: scroll the camera
@@ -247,16 +249,31 @@ func _hud_sync_action_button(sync_layout: Callable) -> void:
 		sync_layout.call()
 
 func _on_player_card_pressed() -> void:
+	if _overlay_busy:
+		return
+	if _player_card != null and _player_card.visible \
+			and not (_player_card.has_method("is_animating") and _player_card.is_animating()):
+		return
+	_overlay_busy = true
+	# Crossfade: start closing backpack while player card opens.
 	if _inventory != null and _inventory.visible and _inventory.has_method("close"):
 		_inventory.close()
 	if _player_card != null and _player_card.has_method("open"):
-		_player_card.open()
+		await _player_card.open()
+	_overlay_busy = false
 
 func _on_inventory_pressed() -> void:
+	if _overlay_busy:
+		return
+	if _inventory != null and _inventory.visible \
+			and not (_inventory.has_method("is_animating") and _inventory.is_animating()):
+		return
+	_overlay_busy = true
 	if _player_card != null and _player_card.visible and _player_card.has_method("close"):
 		_player_card.close()
 	if _inventory != null and _inventory.has_method("open"):
-		_inventory.open()
+		await _inventory.open()
+	_overlay_busy = false
 
 func _present_next_level_up() -> void:
 	if not RunState.has_pending_level_ups():

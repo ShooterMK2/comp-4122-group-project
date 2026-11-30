@@ -3,6 +3,7 @@ extends CanvasLayer
 # Details = base/level/equip/item breakdown + resistances + pending.
 
 signal closed
+signal _motion_tick
 
 const FONT_TITLE := 28
 const FONT_BODY := 18
@@ -18,6 +19,10 @@ const PANEL_BORDER := Color(0.75, 0.65, 0.4, 1)
 const PANEL_BG := Color(0.14, 0.12, 0.1, 0.96)
 const MUTED := Color(0.85, 0.8, 0.7, 1)
 const PENDING_ACCENT := Color(1.0, 0.82, 0.35, 1)
+const OPEN_DURATION := 0.25
+const CLOSE_DURATION := 0.18
+const OPEN_SCALE := 0.94
+const DIM_ALPHA := 0.65
 
 const STAT_META := [
 	{"key": "ATK", "label": "Attack", "short": "ATK", "icon": "res://assets/icons/stats/stat_atk.png"},
@@ -75,7 +80,11 @@ var _picker_list: VBoxContainer
 var _picker_slot: int = -1
 var _picker_mode: StringName = &""  # gear | ultimate
 var _ui_root: Control
+var _dim: ColorRect
 var _close_btn: Button
+var _tween: Tween
+var _animating := false
+var _motion_token := 0
 
 
 func _ready() -> void:
@@ -95,13 +104,15 @@ func _build() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0, 0, 0, 0.65)
-	dim.gui_input.connect(func(ev: InputEvent):
+	_dim = ColorRect.new()
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.color = Color(0, 0, 0, DIM_ALPHA)
+	_dim.gui_input.connect(func(ev: InputEvent):
+		if _animating:
+			return
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			close())
-	root.add_child(dim)
+	root.add_child(_dim)
 
 	_panel = PanelContainer.new()
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -110,6 +121,7 @@ func _build() -> void:
 	_panel.offset_top = -PANEL_SIZE.y * 0.5
 	_panel.offset_right = PANEL_SIZE.x * 0.5
 	_panel.offset_bottom = PANEL_SIZE.y * 0.5
+	_panel.pivot_offset = PANEL_SIZE * 0.5
 	_apply_panel_style(_panel)
 	root.add_child(_panel)
 
@@ -833,24 +845,81 @@ func _build_picker(root: Control) -> void:
 	scroll.add_child(_picker_list)
 
 
+func is_animating() -> bool:
+	return _animating
+
+
 func open() -> void:
+	if visible and not _animating:
+		return
 	_details_open = false
 	_details_scroll.visible = false
 	_details_btn.text = "Details v"
 	_details_btn.add_theme_color_override("font_color", Color(1, 1, 1, 1))
 	_close_picker()
 	_hide_equip_float()
+	_motion_token += 1
+	var token := _motion_token
+	_interrupt_tween()
+	_animating = true
 	visible = true
 	refresh()
+	_dim.color.a = 0.0
+	_panel.modulate.a = 0.0
+	_panel.scale = Vector2(OPEN_SCALE, OPEN_SCALE)
+	_tween = create_tween()
+	_tween.set_parallel(true)
+	_tween.set_ease(Tween.EASE_OUT)
+	_tween.set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(_dim, "color:a", DIM_ALPHA, OPEN_DURATION)
+	_tween.tween_property(_panel, "modulate:a", 1.0, OPEN_DURATION)
+	_tween.tween_property(_panel, "scale", Vector2.ONE, OPEN_DURATION)
+	_tween.finished.connect(func(): _motion_tick.emit(), CONNECT_ONE_SHOT)
+	await _motion_tick
+	if token != _motion_token:
+		while _animating:
+			await _motion_tick
+		return
+	_animating = false
 	if _slot_buttons.has(EquipmentSlot.Kind.WEAPON):
 		(_slot_buttons[EquipmentSlot.Kind.WEAPON] as Button).grab_focus()
 
 
 func close() -> void:
+	if not visible and not _animating:
+		return
 	_close_picker()
 	_hide_equip_float()
+	_motion_token += 1
+	var token := _motion_token
+	_interrupt_tween()
+	_animating = true
+	_tween = create_tween()
+	_tween.set_parallel(true)
+	_tween.set_ease(Tween.EASE_IN)
+	_tween.set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(_dim, "color:a", 0.0, CLOSE_DURATION)
+	_tween.tween_property(_panel, "modulate:a", 0.0, CLOSE_DURATION)
+	_tween.tween_property(_panel, "scale", Vector2(OPEN_SCALE, OPEN_SCALE), CLOSE_DURATION)
+	_tween.finished.connect(func(): _motion_tick.emit(), CONNECT_ONE_SHOT)
+	await _motion_tick
+	if token != _motion_token:
+		return
 	visible = false
+	_dim.color.a = DIM_ALPHA
+	_panel.modulate.a = 1.0
+	_panel.scale = Vector2.ONE
+	_animating = false
 	closed.emit()
+
+
+func _interrupt_tween() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+		_tween = null
+		_motion_tick.emit()
+	else:
+		_tween = null
 
 
 func refresh() -> void:
@@ -1178,7 +1247,7 @@ func _close_picker() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _animating:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if _picker.visible:

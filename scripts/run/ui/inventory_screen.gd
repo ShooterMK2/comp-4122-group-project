@@ -3,6 +3,7 @@ extends CanvasLayer
 # Equipments uses paper-doll + picker; Spells/Fragments use Deck|Owned cards.
 
 signal closed
+signal _motion_tick
 
 const TABS := [
 	{"name": "All", "filter": -1},
@@ -33,6 +34,10 @@ const LAYER_INDEX := 65
 const CONTENT_MARGIN_X := 10
 const CONTENT_MARGIN_Y := 10
 const CONTENT_TOP_ROW_H := 40
+const OPEN_DURATION := 0.25
+const CLOSE_DURATION := 0.18
+const SLIDE_PX := 48.0
+const DIM_ALPHA := 0.55
 
 var _tab := 0
 var _selected: InventoryEntry = null
@@ -41,6 +46,11 @@ var _picker_slot: int = -1
 var _list_entries: Array[InventoryEntry] = []
 
 var _ui_root: Control
+var _dim: ColorRect
+var _shell: MarginContainer
+var _tween: Tween
+var _animating := false
+var _motion_token := 0
 var _list_gold_label: Label
 var _equip_gold_label: Label
 var _deck_gold_label: Label
@@ -98,21 +108,92 @@ func _on_run_changed() -> void:
 	if visible:
 		_refresh()
 
+func is_animating() -> bool:
+	return _animating
+
+
 func open() -> void:
-	visible = true
+	if visible and not _animating:
+		return
 	_close_picker()
 	_clear_selection()
+	_motion_token += 1
+	var token := _motion_token
+	_interrupt_tween()
+	_animating = true
+	visible = true
 	_refresh()
+	_ui_root.modulate.a = 0.0
+	if _dim != null:
+		_dim.color.a = 0.0
+	if _shell != null:
+		_shell.offset_top = SLIDE_PX
+		_shell.offset_bottom = SLIDE_PX
+	_tween = create_tween()
+	_tween.set_parallel(true)
+	_tween.set_ease(Tween.EASE_OUT)
+	_tween.set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(_ui_root, "modulate:a", 1.0, OPEN_DURATION)
+	if _dim != null:
+		_tween.tween_property(_dim, "color:a", DIM_ALPHA, OPEN_DURATION)
+	if _shell != null:
+		_tween.tween_property(_shell, "offset_top", 0.0, OPEN_DURATION)
+		_tween.tween_property(_shell, "offset_bottom", 0.0, OPEN_DURATION)
+	_tween.finished.connect(func(): _motion_tick.emit(), CONNECT_ONE_SHOT)
+	await _motion_tick
+	if token != _motion_token:
+		while _animating:
+			await _motion_tick
+		return
+	_animating = false
+
 
 func close() -> void:
+	if not visible and not _animating:
+		return
 	_close_picker()
 	_clear_selection()
+	_motion_token += 1
+	var token := _motion_token
+	_interrupt_tween()
+	_animating = true
+	_tween = create_tween()
+	_tween.set_parallel(true)
+	_tween.set_ease(Tween.EASE_IN)
+	_tween.set_trans(Tween.TRANS_CUBIC)
+	_tween.tween_property(_ui_root, "modulate:a", 0.0, CLOSE_DURATION)
+	if _dim != null:
+		_tween.tween_property(_dim, "color:a", 0.0, CLOSE_DURATION)
+	if _shell != null:
+		_tween.tween_property(_shell, "offset_top", SLIDE_PX, CLOSE_DURATION)
+		_tween.tween_property(_shell, "offset_bottom", SLIDE_PX, CLOSE_DURATION)
+	_tween.finished.connect(func(): _motion_tick.emit(), CONNECT_ONE_SHOT)
+	await _motion_tick
+	if token != _motion_token:
+		return
+	visible = false
+	_ui_root.modulate.a = 1.0
+	if _dim != null:
+		_dim.color.a = DIM_ALPHA
+	if _shell != null:
+		_shell.offset_top = 0.0
+		_shell.offset_bottom = 0.0
+	_animating = false
 	# F6 / standalone: return to the map instead of leaving a blank layer.
 	if get_tree() != null and get_tree().current_scene == self:
 		get_tree().change_scene_to_file("res://scenes/exploration/exploration_scene.tscn")
 		return
-	visible = false
 	closed.emit()
+
+
+func _interrupt_tween() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+		_tween = null
+		_motion_tick.emit()
+	else:
+		_tween = null
+
 
 func _build() -> void:
 	_ui_root = Control.new()
@@ -136,23 +217,23 @@ func _build() -> void:
 		_ui_root.add_child(fallback)
 	_ui_root.add_child(bg)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.05, 0.04, 0.03, 0.55)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_root.add_child(dim)
+	_dim = ColorRect.new()
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim.color = Color(0.05, 0.04, 0.03, DIM_ALPHA)
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(_dim)
 
-	var root := MarginContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("margin_left", 20)
-	root.add_theme_constant_override("margin_top", 16)
-	root.add_theme_constant_override("margin_right", 20)
-	root.add_theme_constant_override("margin_bottom", 16)
-	_ui_root.add_child(root)
+	_shell = MarginContainer.new()
+	_shell.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shell.add_theme_constant_override("margin_left", 20)
+	_shell.add_theme_constant_override("margin_top", 16)
+	_shell.add_theme_constant_override("margin_right", 20)
+	_shell.add_theme_constant_override("margin_bottom", 16)
+	_ui_root.add_child(_shell)
 
 	var main := HBoxContainer.new()
 	main.add_theme_constant_override("separation", 18)
-	root.add_child(main)
+	_shell.add_child(main)
 
 	main.add_child(_build_tabs())
 	_content_host = Control.new()
@@ -1570,7 +1651,7 @@ func _on_deck() -> void:
 	_refresh()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _animating:
 		return
 	if _picker.visible:
 		if event.is_action_pressed("ui_cancel"):
