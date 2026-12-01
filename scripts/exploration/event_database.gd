@@ -153,3 +153,51 @@ static func get_random_event(terrain: String, seen_ids: Array[int] = []) -> Dict
 
 static func get_karma_event() -> Dictionary:
 	return SPEC_EVENTS["VILLAGER_VENGEANCE"]
+
+
+const STORY_EVENTS = {
+	"INTRO": {
+		"title": "The King's Plea",
+		"description": "King: 'It is the end of days. That Inferno Being... The Lava Beast deep within the volcano will awaken at the next eruption. Everyone is in imminent danger!!\n
+						We know that the Ancient Magic Gem can stand against it. But the Gem shattered during a disaster, scattering into fragments across the world.\n
+						To restore it, you must find three artifacts: the Anchor Stone, the Focus Crystal, and the Sword of Dawn.\n
+						You are our greatest mage. Please, gather the fragments and the artifacts. Our survival depends on you.'",
+		"is_story": true,
+		"choices": [{"text": "I will do it.", "effects": [], "morality": 0}]
+	},
+	"MINI_BOSS_BEFORE": {
+		"title": "The Noble Knight's Test",
+		"description": "A group of elite soldiers blocks your path, their weapons drawn. Leading them is a knight in gleaming crimson armor, the crest of the sun emblazoned on his shield.\n
+						'Stop right there, mage,' the Noble Knight commands. 'Beyond this point lies the path to the volcanic wasteland. We cannot let just anyone pass. Prove your worth to the kingdom!'\n",
+		"is_story": true,
+		"choices": [{"text": "I have no time for this.", "effects": [], "morality": 0}]
+	},
+	"MINI_BOSS_AFTER": {
+		"title": "A Worthy Ally",
+		"description": "The Noble Knight drops his sword and kneels, breathing heavily. The soldiers behind him lower their weapons.\n
+						'You truly are the mage the King spoke of...' he says, looking up at you. 'Please forgive our rudeness. Take this artifact. It was entrusted to us for safekeeping by the King. May it guide you to victory.'\n",
+		"is_story": true,
+		"choices": [{"text": "Accept the Artifact", "effects": [], "morality": 0}]
+	},
+	"FINAL_BOSS_GOOD": {
+		"title": "The Volcano's Edge",
+		"description": "You stand at the crater's edge. The three artifacts hover in the air, glowing with immense power. The fragments of the Gem resonate with them.\n
+						With a flash of light, the Ancient Magic Gem is fully restored. Its warmth fills you with overwhelming strength.\n",
+		"is_story": true,
+		"choices": [{"text": "Restore the Gem and Face the Beast", "effects": [], "morality": 0}]
+	},
+	"FINAL_BOSS_BAD": {
+		"title": "The Volcano's Edge",
+		"description": "You stand at the crater's edge, but the artifacts you hold are incomplete. The Gem remains shattered.\n
+						Without its full power, this battle will be a desperate struggle. But you have no choice.\n",
+		"is_story": true,
+		"choices": [{"text": "Face the Beast Anyway", "effects": [], "morality": 0}]
+	},
+	"ENDING": {
+		"title": "The World is Saved",
+		"description": "The Lava Beast lets out a final roar before collapsing into the crater. The volcano settles, and the skies clear.\n
+						You have saved the world. As the sun rises, a new era of peace begins.\n",
+		"is_story": true,
+		"choices": [{"text": "Return as a Hero", "effects": [], "morality": 0}]
+	}
+}

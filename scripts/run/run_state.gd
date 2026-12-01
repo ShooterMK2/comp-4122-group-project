@@ -31,6 +31,8 @@ var morality: int = 0
 var karma_pending: bool = false
 var seen_events: Array[int] = []
 var is_debug: bool = true # for inventory gaining
+var artifact_count: int = 0 # for story
+var has_full_gem: bool = false
 
 # ---------- leveling (run-scoped) ----------
 var player_level: int = RunConfig.PLAYER_LEVEL_MIN
@@ -106,6 +108,8 @@ func reset_run() -> void:
 	morality = 0
 	karma_pending = false
 	seen_events.clear()
+	artifact_count = 0
+	has_full_gem = false
 
 func _next_acquire_seq() -> int:
 	_acquire_seq += 1
@@ -352,7 +356,7 @@ func spend_gold(amount: int) -> bool:
 	changed.emit()
 	return true
 
-# ---------- reward granting (for treasure/trade/events) ----------
+# ---------- reward granting (for exploration) ----------
 func grant_spell(spell: SpellDefinition) -> bool:
 	if _spells.has(spell.id):
 		if not is_debug:
@@ -376,6 +380,27 @@ func grant_consumable(cons: ConsumableDefinition, amount: int = 1) -> bool:
 	_add_entry(cons.id, ItemCategory.Kind.CONSUMABLE, amount, cons)
 	changed.emit()
 	return true
+	
+func grant_next_artifact() -> ImportantDefinition:
+	var art: ImportantDefinition = null
+	match artifact_count:
+		0: art = StarterContent.artifact_1()
+		1: art = StarterContent.artifact_2()
+		2: art = StarterContent.artifact_3()
+		3: art = StarterContent.gem()
+		_: return null
+	if art != null:
+		artifact_count += 1
+		_add_entry(art.id, ItemCategory.Kind.IMPORTANT, 1, art)
+		changed.emit()
+	return art
+	
+func grant_ancient_gem() -> void:
+	var gem = StarterContent.gem()
+	if not _items.has(gem.id):
+		_add_entry(gem.id, ItemCategory.Kind.IMPORTANT, 1, gem)
+		has_full_gem = true
+		changed.emit()
 
 # ---------- HP between battles ----------
 func heal_run_hp(amount: int) -> int:

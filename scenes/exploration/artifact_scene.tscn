@@ -1,0 +1,92 @@
+[gd_scene format=3 uid="uid://beb5oc856gxwt"]
+
+[ext_resource type="Script" uid="uid://b17ivv5beare8" path="res://scripts/exploration/artifact_scene.gd" id="1_jsnr8"]
+[ext_resource type="Texture2D" uid="uid://c6xkj44j663uf" path="res://assets/exploration/event_background.png" id="1_xi4mx"]
+
+[node name="ArtifactScene" type="CanvasLayer" unique_id=2044692391]
+script = ExtResource("1_jsnr8")
+
+[node name="DimBackground" type="ColorRect" parent="." unique_id=335501339]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.70000005)
+
+[node name="Background" type="NinePatchRect" parent="." unique_id=1383820771]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("1_xi4mx")
+
+[node name="TitleLabelA" type="Label" parent="." unique_id=255835955]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -271.0
+offset_top = -132.0
+offset_right = 271.0
+offset_bottom = -72.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.9881862, 0.6739862, 0.2308361, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 59
+text = "You find an Artifact !"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemIconA" type="TextureRect" parent="." unique_id=1086868591]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -90.0
+offset_top = -74.0
+offset_right = 90.0
+offset_bottom = 106.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 4
+
+[node name="ItemNameA" type="Label" parent="." unique_id=983481216]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -130.5
+offset_top = 94.5
+offset_right = 130.5
+offset_bottom = 127.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.36862746, 0.21176471, 0.02745098, 1)
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ConfirmButtonA" type="Button" parent="." unique_id=2123000395]
+unique_name_in_owner = true
+offset_left = 857.0
+offset_top = 473.0
+offset_right = 998.0
+offset_bottom = 521.0
+theme_override_colors/font_color = Color(1, 0.8980392, 0.7019608, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_normal_color = Color(0.2, 0.125, 0.05, 0.6)
+theme_override_colors/icon_pressed_color = Color(0.3019608, 0.14901961, 0.050980393, 0.8)
+theme_override_colors/icon_hover_color = Color(0.3019608, 0.14901961, 0.050980393, 0.8)
+theme_override_font_sizes/font_size = 30
+text = "Collect"

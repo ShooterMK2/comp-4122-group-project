@@ -7,6 +7,7 @@ const InventoryScreenScene = preload("res://scenes/run/inventory_screen.tscn")
 const EventModalScript = preload("res://scenes/exploration/event_scene.tscn")
 const TREASURE_SCENE = preload("res://scenes/exploration/treasure_scene.tscn")
 const TRADE_SCENE = preload("res://scenes/exploration/trade_scene.tscn")
+const ARTIFACT_SCENE = preload("res://scenes/exploration/artifact_scene.tscn")
 
 @onready var camera = $Camera2D
 @onready var notif_container = %NotificationContainer
@@ -57,6 +58,7 @@ var _inventory: CanvasLayer
 var _event_scene: CanvasLayer
 var _treasure_scene: CanvasLayer
 var _trade_scene: CanvasLayer
+var _artifact_scene: CanvasLayer
 var start_layer = 0
 var _pending_node_after_karma: Control = null
 var _overlay_busy := false
@@ -94,7 +96,21 @@ func _ready() -> void:
 	add_child(_trade_scene)
 	_trade_scene.notify_player.connect(_show_notification)
 	_update_valid_node()
+	_artifact_scene = ARTIFACT_SCENE.instantiate()
+	_artifact_scene.visible = false
+	add_child(_artifact_scene)
 	ScreenTransition.fade_in()
+	print("=== 回到地圖了，current_layer 是: ", RunState.current_layer)
+	print("=== 12_0 是否已清理: ", "12_0" in RunState.cleared_nodes)
+	if RunState.current_layer == -1 and RunState.seen_events.is_empty():
+		call_deferred("_handle_intro_sequence")
+	if RunState.current_layer == 8:
+		if "8_0" in RunState.cleared_nodes:
+			call_deferred("_handle_mini_boss_sequence")
+	if RunState.current_layer == 12:
+		if "12_0" in RunState.cleared_nodes:
+			call_deferred("_show_ending_story")
+	
 	
 func _unhandled_input(event: InputEvent) -> void:
 	if _overlay_busy \
@@ -659,6 +675,18 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 		_move_camera(layer_idx)
 
 		if type == "BATTLE":
+			if layer_idx == 8 and not 8 in RunState.seen_events:
+				RunState.seen_events.append(8)
+				await _show_story_event(EventDatabase.STORY_EVENTS["MINI_BOSS_BEFORE"])
+			if type == "BATTLE" and layer_idx == 12:
+				if RunState.artifact_count >= 3:
+					await _show_story_event(EventDatabase.STORY_EVENTS["FINAL_BOSS_GOOD"])
+					RunState.grant_ancient_gem()
+					await _handle_artifact()
+					_show_notification("+ Ancient Gem", Color.CYAN)
+					RunState.has_full_gem = true
+				else:
+					await _show_story_event(EventDatabase.STORY_EVENTS["FINAL_BOSS_BAD"])
 			if RunState.fragment_deck_count() <= 0:
 				RunState.autofill_fragment_deck()
 			RunState.pending_encounter_band = _band_for_index(layer_idx)
@@ -685,6 +713,10 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 			RunState.pending_node_to_clear = "%d_%d" % [layer_idx, node_idx]
 			_treasure_scene.show_treasure()
 			await _treasure_scene.closed
+			# Grant artifact if in Snow & Desert terrain
+			var terrain = get_terrain(layer_idx)
+			if terrain == "Snow" or terrain == "Desert":
+				await _handle_artifact()
 			_mark_node_as_cleared()
 			if RunState.has_pending_level_ups():
 				_present_next_level_up()
@@ -721,3 +753,24 @@ func _show_notification(text: String, color: Color = Color.WHITE) -> void:
 func _clear_notifications() -> void:
 	for child in notif_container.get_children():
 		child.queue_free()
+
+func _handle_artifact() -> void:
+	var art = RunState.grant_next_artifact()
+	if art != null:
+		_artifact_scene.show_artifact(art)
+		await _artifact_scene.closed
+		
+func _show_story_event(event_data: Dictionary) -> void:
+	_clear_notifications()
+	_event_scene.show_event(event_data)
+	await _event_scene.choice_made
+
+func _handle_intro_sequence() -> void:
+	await _show_story_event(EventDatabase.STORY_EVENTS["INTRO"])
+	
+func _handle_mini_boss_sequence() -> void:
+	await _show_story_event(EventDatabase.STORY_EVENTS["MINI_BOSS_AFTER"])
+	await _handle_artifact()
+	
+func _show_ending_story() -> void:
+	await _show_story_event(EventDatabase.STORY_EVENTS["ENDING"])

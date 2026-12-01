@@ -10,6 +10,14 @@ func show_event(event_data: Dictionary) -> void:
 	title_label.text = event_data["title"]
 	desc_label.text = event_data["description"]
 	var is_special = event_data.get("is_special", false)
+	var is_story = event_data.get("is_story", false)
+	if is_story:
+		title_label.add_theme_font_size_override("font_size", 50)
+		desc_label.add_theme_font_size_override("font_size", 20)
+		desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART 
+	else:
+		title_label.add_theme_font_size_override("font_size", 50)
+		desc_label.add_theme_font_size_override("font_size", 30)
 
 	if is_special:
 		title_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))

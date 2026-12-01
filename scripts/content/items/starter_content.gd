@@ -302,3 +302,39 @@ static func reward_spells() -> Array[SpellDefinition]:
 		[ElementRequirement.make(E.LIGHTNING, 3)], 3,
 		[SpellEffect.make(SpellEffect.Kind.CONDUCTIVE, 1)]))
 	return out
+
+static func artifact_1() -> ImportantDefinition:
+	var i := ImportantDefinition.new()
+	i.id = &"artifact_stone"
+	i.display_name = "Artifact: Anchor Stone"
+	i.description = "The artifact to restore the Gem"
+	i.icon = load("res://assets/exploration/artifact_stone.png")
+	i.usable = false
+	return i
+
+static func artifact_2() -> ImportantDefinition:
+	var i := ImportantDefinition.new()
+	i.id = &"artifact_crystal"
+	i.display_name = "Artifact: Focus Crystal"
+	i.description = "The artifact to restore the Gem"
+	i.icon = load("res://assets/exploration/artifact_crystal.png")
+	i.usable = false
+	return i
+
+static func artifact_3() -> ImportantDefinition:
+	var i := ImportantDefinition.new()
+	i.id = &"artifact_sword"
+	i.display_name = "Artifact: Sword of Dawn"
+	i.description = "The artifact to restore the Gem"
+	i.icon = load("res://assets/exploration/artifact_sword.png")
+	i.usable = false
+	return i
+
+static func gem() -> ImportantDefinition:
+	var i := ImportantDefinition.new()
+	i.id = &"gem"
+	i.display_name = "The Ancient Gem"
+	i.description = "The ancient magic gem, the key to defeating the Boss"
+	i.icon = load("res://assets/exploration/ancient_gem.png")
+	i.usable = true
+	return i

@@ -32,9 +32,13 @@ static func _apply_multipliers(base: float, attacker: CombatantState,
 	var taken_multiplier := 1.0
 	if defender != null:
 		taken_multiplier = defender.damage_taken_multiplier
+	var gem_multiplier := 1.0
+	if attacker != null and attacker.is_player and RunState.has_full_gem:
+		if RunState.pending_encounter_tier == &"boss" or RunState.pending_is_zone_finale:
+			gem_multiplier = 1.5
 	return maxi(0, ceili((base * other_multiplier * defence_multiplier
 		* elemental_multiplier * random_multiplier * weaken_multiplier
-		* overlevel_multiplier * taken_multiplier + flat_bonus) * broken_multiplier))
+		* overlevel_multiplier * taken_multiplier * gem_multiplier + flat_bonus) * broken_multiplier))
 
 ## Soft combat penalty when fighting above your level (gap harsh ~18).
 ## Uses encounter level stored on the player as compare_level.
