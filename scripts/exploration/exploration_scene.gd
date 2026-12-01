@@ -4,6 +4,8 @@ const MAP_NODE_SCENE = preload("res://scenes/exploration/map_node.tscn")
 const LevelUpModalScript = preload("res://scripts/run/ui/level_up_modal.gd")
 const PlayerCardOverlayScript = preload("res://scripts/run/ui/player_card_overlay.gd")
 const EventModalScript = preload("res://scenes/exploration/event_scene.tscn")
+const TREASURE_SCENE = preload("res://scenes/exploration/treasure_scene.tscn")
+const TRADE_SCENE = preload("res://scenes/exploration/trade_scene.tscn")
 
 @onready var camera = $Camera2D
 @onready var notif_container = %NotificationContainer
@@ -51,6 +53,8 @@ var connections: Dictionary = {}			# Format: { "Next_Node": ["Last_Node_1", "Las
 var _level_up_modal: CanvasLayer
 var _player_card: CanvasLayer
 var _event_scene: CanvasLayer
+var _treasure_scene: CanvasLayer
+var _trade_scene: CanvasLayer
 var start_layer = 0
 var _pending_node_after_karma: Control = null
 
@@ -76,6 +80,15 @@ func _ready() -> void:
 	_event_scene.visible = false
 	add_child(_event_scene)
 	_event_scene.choice_made.connect(_on_event_choice_made)
+	_treasure_scene = TREASURE_SCENE.instantiate()
+	_treasure_scene.visible = false
+	add_child(_treasure_scene)
+	_treasure_scene.notify_player.connect(_show_notification)
+	_trade_scene = TRADE_SCENE.instantiate()
+	_trade_scene.visible = false
+	add_child(_trade_scene)
+	_trade_scene.notify_player.connect(_show_notification)
+	_update_valid_node()
 	ScreenTransition.fade_in()
 	
 func _unhandled_input(event: InputEvent) -> void:
@@ -318,6 +331,7 @@ func generate_map_graph() -> void:
 		map_nodes.append(layer_array)
 	build_connections()
 	draw_connections()
+	_update_valid_node()
 
 func _generate_forced_quotas() -> Dictionary:
 	var forced := {}
@@ -444,6 +458,36 @@ func _visual_for_cleared_node(target_node: Control) -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(overlay)
+
+func _update_valid_node() -> void:
+	for layer in map_nodes:
+		for node in layer:
+			_visual_for_valid_node(node, false)
+	if RunState.current_layer == -1:
+		for node in map_nodes[0]:
+			_visual_for_valid_node(node, true)
+		return
+	var current_node = map_nodes[RunState.current_layer][RunState.current_node_index]
+	for node in map_nodes[RunState.current_layer]:
+		if node == current_node:
+			continue
+		var node_key = "%d_%d" % [node.get_meta("layer"), node.get_meta("index")]
+		if node_key in RunState.cleared_nodes:
+			continue
+		_visual_for_valid_node(node, true)
+	if RunState.current_layer + 1 < map_nodes.size():
+		for node in map_nodes[RunState.current_layer + 1]:
+			if connections.has(node) and current_node in connections[node]:
+				var node_key = "%d_%d" % [node.get_meta("layer"), node.get_meta("index")]
+				if node_key in RunState.cleared_nodes:
+					continue
+				_visual_for_valid_node(node, true)
+
+func _visual_for_valid_node(node: Control, enabled: bool) -> void:
+	node.get_node("HighlightTL").visible = enabled
+	node.get_node("HighlightTR").visible = enabled
+	node.get_node("HighlightBL").visible = enabled
+	node.get_node("HighlightBR").visible = enabled
 
 func _band_for_index(index: int) -> StringName:
 	var total := maxi(1, map_nodes.size() - 1)
@@ -604,24 +648,25 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 			_clear_notifications()
 			_event_scene.show_event(event_data)
 			RunState.pending_node_to_clear = "%d_%d" % [layer_idx, node_idx]
-		else:
+			_update_valid_node()
+		elif type == "TREASURE":
 			_clear_notifications()
-			var levels := RunState.grant_milestone_xp(RunConfig.MILESTONE_NODE_XP)
-			var dialog = AcceptDialog.new()
-			dialog.dialog_text = "Entering Node: %s\n+%d XP%s" % [
-				NODE_TYPES[type]["name"],
-				RunConfig.MILESTONE_NODE_XP,
-				("\nLevel-up!" if levels > 0 else "")]
-			add_child(dialog)
-			dialog.confirmed.connect(func():
-				if RunState.has_pending_level_ups():
-					_present_next_level_up()
-				dialog.queue_free())
-			dialog.canceled.connect(func():
-				if RunState.has_pending_level_ups():
-					_present_next_level_up()
-				dialog.queue_free())
-			dialog.popup_centered()
+			RunState.pending_node_to_clear = "%d_%d" % [layer_idx, node_idx]
+			_treasure_scene.show_treasure()
+			await _treasure_scene.closed
+			_mark_node_as_cleared()
+			if RunState.has_pending_level_ups():
+				_present_next_level_up()
+			_update_valid_node()
+		elif type == "TRADE":
+			_clear_notifications()
+			RunState.pending_node_to_clear = "%d_%d" % [layer_idx, node_idx]
+			_trade_scene.show_trade()
+			await _trade_scene.closed
+			_mark_node_as_cleared()
+			if RunState.has_pending_level_ups():
+				_present_next_level_up()
+			_update_valid_node()
 
 func _move_camera(layer_idx: int) -> void:
 	if layer_idx < 0 or layer_idx >= LAYER_Y_POSITIONS.size():

@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://dsxkme41cx648"]
+
+[ext_resource type="Script" uid="uid://bqqernyhodpfx" path="res://scripts/exploration/treasure_scene.gd" id="1_6qtn2"]
+[ext_resource type="Texture2D" uid="uid://xdjgd1lnqqr0" path="res://assets/exploration/TreasureBox.png" id="2_88pgl"]
+
+[node name="TreasureScene" type="CanvasLayer" unique_id=1714353784]
+script = ExtResource("1_6qtn2")
+
+[node name="DimBackground" type="ColorRect" parent="." unique_id=352307388]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.70000005)
+
+[node name="Background" type="NinePatchRect" parent="." unique_id=323724867]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_88pgl")
+
+[node name="ItemIcon" type="TextureRect" parent="." unique_id=1718187404]
+unique_name_in_owner = true
+offset_left = 580.0
+offset_top = 219.0
+offset_right = 700.0
+offset_bottom = 339.0
+expand_mode = 1
+stretch_mode = 4
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=604168388]
+offset_left = 437.0
+offset_top = 360.0
+offset_right = 843.0
+offset_bottom = 390.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="ItemName" type="Label" parent="HBoxContainer" unique_id=1711880276]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36862746, 0.21176471, 0.02745098, 1)
+theme_override_font_sizes/font_size = 27
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="ItemCount" type="Label" parent="HBoxContainer" unique_id=58774449]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36862746, 0.21176471, 0.02745098, 1)
+theme_override_font_sizes/font_size = 27
+vertical_alignment = 1
+
+[node name="ConfirmButton" type="Button" parent="." unique_id=886090908]
+unique_name_in_owner = true
+offset_left = 570.0
+offset_top = 525.0
+offset_right = 711.0
+offset_bottom = 573.0
+theme_override_colors/font_color = Color(1, 0.8980392, 0.7019608, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_normal_color = Color(0.2, 0.125, 0.05, 0.6)
+theme_override_colors/icon_pressed_color = Color(0.3019608, 0.14901961, 0.050980393, 0.8)
+theme_override_colors/icon_hover_color = Color(0.3019608, 0.14901961, 0.050980393, 0.8)
+theme_override_font_sizes/font_size = 30
+text = "Collect"

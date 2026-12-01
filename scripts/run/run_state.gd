@@ -30,6 +30,7 @@ var map_seed: int = 0 # for Node generation
 var morality: int = 0
 var karma_pending: bool = false
 var seen_events: Array[int] = []
+var is_debug: bool = true # for inventory gaining
 
 # ---------- leveling (run-scoped) ----------
 var player_level: int = RunConfig.PLAYER_LEVEL_MIN
@@ -339,6 +340,41 @@ func spend_gold(amount: int) -> bool:
 	if amount < 0 or not can_afford(amount):
 		return false
 	gold -= amount
+	changed.emit()
+	return true
+
+# ---------- reward granting (for treasure/trade/events) ----------
+func grant_fragment(frag: FragmentDefinition) -> bool:
+	if _fragments.has(frag.id):
+		if not is_debug:
+			return false
+		return true
+	_fragments[frag.id] = frag
+	_fragment_acquired[frag.id] = _next_acquire_seq()
+	changed.emit()
+	return true
+
+func grant_spell(spell: SpellDefinition) -> bool:
+	if _spells.has(spell.id):
+		if not is_debug:
+			return false
+		return true
+	_spells[spell.id] = spell
+	_spell_acquired[spell.id] = _next_acquire_seq()
+	changed.emit()
+	return true
+
+func grant_equipment(eq: EquipmentDefinition) -> bool:
+	if _items.has(eq.id):
+		if not is_debug:
+			return false
+		return true
+	_add_entry(eq.id, ItemCategory.Kind.EQUIPMENT, 1, eq)
+	changed.emit()
+	return true
+
+func grant_consumable(cons: ConsumableDefinition, amount: int = 1) -> bool:
+	_add_entry(cons.id, ItemCategory.Kind.CONSUMABLE, amount, cons)
 	changed.emit()
 	return true
 

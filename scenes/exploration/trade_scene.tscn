@@ -1,0 +1,433 @@
+[gd_scene format=3 uid="uid://ccgpw0rqrn6l0"]
+
+[ext_resource type="Script" uid="uid://bpu6j2y1r3qhp" path="res://scripts/exploration/trade_scene.gd" id="1_4fnhr"]
+[ext_resource type="Texture2D" uid="uid://bj2362ipw1lel" path="res://assets/exploration/trade_background.png" id="2_f0t73"]
+[ext_resource type="Texture2D" uid="uid://4h6amc4orqon" path="res://assets/exploration/trade_scene.png" id="3_pce4q"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_485i0"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_v3wk0"]
+
+[node name="TradeScene" type="CanvasLayer" unique_id=593012794]
+script = ExtResource("1_4fnhr")
+
+[node name="DimBackground" type="ColorRect" parent="." unique_id=888573782]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.70000005)
+
+[node name="Background" type="NinePatchRect" parent="." unique_id=2002935052]
+modulate = Color(0.65, 0.65, 0.65, 1)
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_f0t73")
+
+[node name="Background2" type="NinePatchRect" parent="." unique_id=360363605]
+texture_filter = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 64.0
+offset_top = 79.0
+offset_right = -59.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_pce4q")
+
+[node name="ItemPanel1" type="Panel" parent="." unique_id=1649545714]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -297.0
+offset_top = -104.0
+offset_right = -197.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_485i0")
+
+[node name="ItemNameLabel" type="Label" parent="ItemPanel1" unique_id=578002790]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -21.0
+offset_top = 27.5
+offset_right = 21.0
+offset_bottom = 50.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Item"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemIcon" type="TextureRect" parent="ItemPanel1" unique_id=715428246]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -1.0
+offset_right = -10.0
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ItemPrice" type="Label" parent="ItemPanel1" unique_id=994499545]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -19.0
+offset_top = 51.0
+offset_right = 23.0
+offset_bottom = 74.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "$ "
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemPanel2" type="Panel" parent="." unique_id=1704325529]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -49.0
+offset_top = -104.0
+offset_right = 51.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_v3wk0")
+
+[node name="ItemNameLabel" type="Label" parent="ItemPanel2" unique_id=1206669196]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -21.0
+offset_top = 27.5
+offset_right = 21.0
+offset_bottom = 50.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Item"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemIcon" type="TextureRect" parent="ItemPanel2" unique_id=1929989534]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -1.0
+offset_right = -10.0
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemPrice" type="Label" parent="ItemPanel2" unique_id=873138891]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -19.0
+offset_top = 51.0
+offset_right = 23.0
+offset_bottom = 74.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "$ "
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemPanel3" type="Panel" parent="." unique_id=724325925]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 198.0
+offset_top = -104.0
+offset_right = 298.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_v3wk0")
+
+[node name="ItemNameLabel" type="Label" parent="ItemPanel3" unique_id=1525625292]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -21.0
+offset_top = 27.5
+offset_right = 21.0
+offset_bottom = 50.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Item"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemIcon" type="TextureRect" parent="ItemPanel3" unique_id=1313233859]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -1.0
+offset_right = -10.0
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemPrice" type="Label" parent="ItemPanel3" unique_id=1228457444]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -19.0
+offset_top = 51.0
+offset_right = 23.0
+offset_bottom = 74.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "$ "
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemPanel4" type="Panel" parent="." unique_id=948729081]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -297.0
+offset_top = 45.0
+offset_right = -197.0
+offset_bottom = 145.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_v3wk0")
+
+[node name="ItemNameLabel" type="Label" parent="ItemPanel4" unique_id=545653156]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -21.0
+offset_top = 27.5
+offset_right = 21.0
+offset_bottom = 50.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Item"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemIcon" type="TextureRect" parent="ItemPanel4" unique_id=1216293501]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -1.0
+offset_right = -10.0
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemPrice" type="Label" parent="ItemPanel4" unique_id=1376810492]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -19.0
+offset_top = 51.0
+offset_right = 23.0
+offset_bottom = 74.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "$ "
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemPanel5" type="Panel" parent="." unique_id=450073140]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -49.0
+offset_top = 46.0
+offset_right = 51.0
+offset_bottom = 146.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_v3wk0")
+
+[node name="ItemNameLabel" type="Label" parent="ItemPanel5" unique_id=92751708]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -21.0
+offset_top = 27.5
+offset_right = 21.0
+offset_bottom = 50.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Item"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemIcon" type="TextureRect" parent="ItemPanel5" unique_id=1033546929]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -1.0
+offset_right = -10.0
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemPrice" type="Label" parent="ItemPanel5" unique_id=1891735628]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -19.0
+offset_top = 51.0
+offset_right = 23.0
+offset_bottom = 74.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "$ "
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemPanel6" type="Panel" parent="." unique_id=240959519]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 198.0
+offset_top = 46.0
+offset_right = 298.0
+offset_bottom = 146.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_v3wk0")
+
+[node name="ItemNameLabel" type="Label" parent="ItemPanel6" unique_id=236084852]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -21.0
+offset_top = 27.5
+offset_right = 21.0
+offset_bottom = 50.5
+grow_horizontal = 2
+grow_vertical = 2
+text = "Item"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ItemIcon" type="TextureRect" parent="ItemPanel6" unique_id=1904242856]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -1.0
+offset_right = -10.0
+offset_bottom = -21.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemPrice" type="Label" parent="ItemPanel6" unique_id=1439266882]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -19.0
+offset_top = 51.0
+offset_right = 23.0
+offset_bottom = 74.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "$ "
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LeaveButton" type="Button" parent="." unique_id=679834834]
+unique_name_in_owner = true
+offset_left = 853.0
+offset_top = 559.0
+offset_right = 994.0
+offset_bottom = 598.0
+theme_override_colors/font_color = Color(1, 0.8980392, 0.7019608, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_normal_color = Color(0.2, 0.125, 0.05, 0.6)
+theme_override_colors/icon_pressed_color = Color(0.3019608, 0.14901961, 0.050980393, 0.8)
+theme_override_colors/icon_hover_color = Color(0.3019608, 0.14901961, 0.050980393, 0.8)
+theme_override_font_sizes/font_size = 30
+text = "Leave"
