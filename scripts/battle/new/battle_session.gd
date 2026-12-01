@@ -9,6 +9,7 @@ signal log_line(kind: String, text: String)
 const ULTIMATE_MIN_CHARGE := 100.0   # must equal the literal in UltimateResolver.charge_ratio
 const STAT_NAMES := ["ATK", "DEF", "SPD"]
 
+var SpellMatcher := preload("res://scripts/battle/systems/spell_matcher.gd")
 var state: BattleState
 var board := CastingBoardModel.new()
 var deck: TurnDeck
@@ -19,6 +20,11 @@ var ghosts: Dictionary = {}            # cell -> element of those cells
 var placed_this_turn := 0
 var spell_damage_total := 0
 var basic_damage_total := 0
+
+var pending_matches: Array[Dictionary] = []   # live auto plan (strongest first)
+var reserved: Array[Dictionary] = []          # matches the player locked by hand
+var rejected: Dictionary = {}                 # match key -> true, auto matches the player disabled
+var _score_cache: Dictionary = {}             # match key -> projected damage (one pass only)
 
 
 func _init(p_state: BattleState, p_draw: FragmentDeckDraw, p_spells: Array[SpellDefinition]) -> void:
@@ -66,8 +72,6 @@ func intent_text(index: int) -> String:
 	return str(intent.get("name", "Idle"))
 
 
-# ---------- player turn ----------
-
 func begin_player_turn() -> void:
 	state.ultimate_active = false
 	state.player.set_damage_output_multiplier(1.0)
@@ -91,8 +95,8 @@ func begin_player_turn() -> void:
 	placed_this_turn = 0
 	spell_damage_total = 0
 	basic_damage_total = 0
-	outlined.clear()
-	ghosts.clear()
+	_reset_marks()
+	_highlight_matches()
 
 
 func finish_player_turn(lines: Array[String] = []) -> void:
@@ -101,12 +105,21 @@ func finish_player_turn(lines: Array[String] = []) -> void:
 	TurnOrderSystem.finish_action(state, TurnOrderSystem.PLAYER)
 	deck.end_turn()
 	queue.clear()
+	_reset_marks()
+
+
+func _reset_marks() -> void:
 	outlined.clear()
 	ghosts.clear()
+	pending_matches.clear()
+	reserved.clear()
+	rejected.clear()
+	_score_cache.clear()
 
 
 # ---------- chanting: fragments and matching ----------
 
+# Places the fragment and refreshes the live match highlights. Nothing is committed here.
 func place_fragment(index: int, anchor: Vector2i) -> String:
 	var fragment := deck.fragment_at(index)
 	if fragment == null:
@@ -115,38 +128,214 @@ func place_fragment(index: int, anchor: Vector2i) -> String:
 		return "Can't place there."
 	deck.play(index)
 	placed_this_turn += fragment.cells.size()
-	outlined.clear()
 	ghosts.clear()
-	_resolve_matches()
+	_highlight_matches()
 	return ""
 
 
-func _resolve_matches() -> void:
-	var match_index := 0
-	while true:
-		var choices: Array = SpellMatcher.find_matches(board, spells)
-		if choices.is_empty():
-			break
-		_commit_match(_best_match(choices), match_index)
-		match_index += 1
+static func element_color(spell: SpellDefinition) -> Color:
+	return Color.from_hsv(fmod(float(spell.primary_element()) * 0.13, 1.0), 0.75, 1.0)
 
 
-# Strategy: highest base damage, then most tiles, then earlier in the deck.
-# Replace this one function to offer the player a choice instead.
+func is_reserved(p: Vector2i) -> bool:
+	for hit in reserved:
+		if (hit["cells"] as Array).has(p):
+			return true
+	return false
+
+
+func reserved_cells() -> Dictionary:
+	var out := {}
+	for hit in reserved:
+		for p in hit["cells"]:
+			out[p] = true
+	return out
+
+
+func selection_matches(cells: Array[Vector2i]) -> Array[Dictionary]:
+	return SpellMatcher.match_selection(board, cells, spells)
+
+
+# choice: which of the matching spells to lock (0 = strongest, wraps around).
+func reserve_selection(cells: Array[Vector2i], choice: int = 0) -> String:
+	if cells.is_empty():
+		return "Select some cells first."
+	for p in cells:
+		if is_reserved(p):
+			return "Part of that is already locked."
+	var hits := selection_matches(cells)
+	if hits.is_empty():
+		return "That shape is not a valid spell."
+	_score_cache.clear()
+	reserved.append(pick(hits, choice))
+	_highlight_matches()
+	return ""
+
+
+func unreserve_at(p: Vector2i) -> bool:
+	for i in reserved.size():
+		if (reserved[i]["cells"] as Array).has(p):
+			reserved.remove_at(i)
+			_highlight_matches()
+			return true
+	return false
+
+
+func _match_key(hit: Dictionary) -> String:
+	var cs: Array = (hit["cells"] as Array).duplicate()
+	cs.sort()
+	return "%d:%s" % [spells.find(hit["spell"]), str(cs)]
+
+
+func reject_at(p: Vector2i) -> bool:
+	for hit in pending_matches:
+		if (hit["cells"] as Array).has(p):
+			rejected[_match_key(hit)] = true
+			_highlight_matches()
+			return true
+	return false
+
+
+func restore_rejected_at(p: Vector2i) -> bool:
+	for hit in SpellMatcher.find_matches(board, spells):
+		var key := _match_key(hit)
+		if rejected.has(key) and (hit["cells"] as Array).has(p):
+			rejected.erase(key)
+			_highlight_matches()
+			return true
+	return false
+
+
+func _overlaps(cells: Array, taken: Dictionary) -> bool:
+	for p in cells:
+		if taken.has(p):
+			return true
+	return false
+
+
+# Always-on: recomputes the casting plan from the current board. Locked groups keep their
+# frame (the grid dims them), free auto matches are bright, disabled ones are grey.
+func _highlight_matches() -> void:
+	_score_cache.clear()
+	outlined.clear()
+	pending_matches.clear()
+	var taken := reserved_cells()
+	for hit in reserved:
+		var locked_col := element_color(hit["spell"])
+		for p in hit["cells"]:
+			outlined[p] = locked_col
+	var all_hits: Array = SpellMatcher.find_matches(board, spells)
+	var candidates: Array = all_hits.filter(func(h):
+		return not _overlaps(h["cells"], taken) and not rejected.has(_match_key(h)))
+	while not candidates.is_empty():
+		var best := _best_match(candidates)
+		pending_matches.append(best)
+		var col := element_color(best["spell"])
+		for p in best["cells"]:
+			taken[p] = true
+			outlined[p] = col
+		candidates = candidates.filter(func(h): return not _overlaps(h["cells"], taken))
+	for h in all_hits:
+		if rejected.has(_match_key(h)):
+			for p in h["cells"]:
+				if not outlined.has(p):
+					outlined[p] = Color(0.5, 0.5, 0.5)
+
+
+# Re-rank after something the ranking depends on changed (for example the target).
+func refresh_plan() -> void:
+	_highlight_matches()
+
+
+# ---------- ranking (SpellResolver.preview) ----------
+
+# Projected damage of one match against the current target.
+func _projected_damage(hit: Dictionary) -> int:
+	var key := _match_key(hit)
+	if _score_cache.has(key):
+		return _score_cache[key]
+	var element_list: Array[int] = []
+	for e in hit["elements"]:
+		element_list.append(e)
+	var special_list: Array[int] = []
+	for t in hit["special_tiles"]:
+		special_list.append(t)
+	var one: Array[QueuedSpell] = [QueuedSpell.new(hit["spell"], element_list, special_list)]
+	var result := SpellResolver.preview(one, 0, state)
+	var damages: Array = result["spell_damages"]
+	var dmg := int(damages[0]) if not damages.is_empty() else 0
+	_score_cache[key] = dmg
+	return dmg
+
+
+func match_damage(hit: Dictionary) -> int:
+	return _projected_damage(hit)
+
+
+# Ranking: projected damage, then most tiles, then base damage, then earlier in the list.
+func _rank_key(hit: Dictionary) -> Array:
+	var spell: SpellDefinition = hit["spell"]
+	return [_projected_damage(hit), (hit["cells"] as Array).size(),
+			spell.base_damage, -spells.find(spell)]
+
+
 func _best_match(choices: Array) -> Dictionary:
 	var best: Dictionary = {}
 	var best_key: Array = []
 	for hit: Dictionary in choices:
-		var spell: SpellDefinition = hit["spell"]
-		var key: Array = [spell.base_damage, (hit["cells"] as Array).size(), -spells.find(spell)]
+		var key := _rank_key(hit)
 		if best.is_empty() or key > best_key:
 			best = hit
 			best_key = key
 	return best
 
 
-func _commit_match(hit: Dictionary, match_index: int) -> void:
-	var color := Color.from_hsv(float(match_index % 12) / 12.0, 0.8, 1.0)
+func best_of(hits: Array) -> Dictionary:
+	return _best_match(hits)
+
+
+# All matches, strongest first. Used by the Tab / wheel chooser.
+func ranked(hits: Array) -> Array:
+	var out: Array = hits.duplicate()
+	out.sort_custom(func(a, b): return _rank_key(a) > _rank_key(b))
+	return out
+
+
+# The choice-th strongest match (wraps around).
+func pick(hits: Array, choice: int) -> Dictionary:
+	if hits.is_empty():
+		return {}
+	var r := ranked(hits)
+	return r[posmod(choice, r.size())]
+
+
+# ---------- strongest-spell marker ----------
+
+# Strongest of everything planned (locked + auto). {} if nothing deals damage.
+func strongest_match() -> Dictionary:
+	var all: Array = reserved.duplicate()
+	all.append_array(pending_matches)
+	if all.is_empty():
+		return {}
+	var best := _best_match(all)
+	return best if _projected_damage(best) > 0 else {}
+
+
+# Projected damage for a spell's best planned match; -1 if it has none.
+func pending_projected(definition: SpellDefinition) -> int:
+	var best := -1
+	var all: Array = reserved.duplicate()
+	all.append_array(pending_matches)
+	for hit in all:
+		if hit["spell"] == definition:
+			best = maxi(best, _projected_damage(hit))
+	return best
+
+
+# ---------- committing ----------
+
+func _commit_match(hit: Dictionary, _match_index: int) -> void:
+	var color := element_color(hit["spell"])
 	var cells: Array = hit["cells"]
 	var elements: Array = hit["elements"]
 	var special: Array = hit["special_tiles"]
@@ -192,7 +381,25 @@ func is_deadlocked() -> bool:
 
 # ---------- casting ----------
 
+# Commits your locked groups first, then the auto plan for the remaining cells.
 func start_casting() -> void:
+	_score_cache.clear()
+	_highlight_matches()
+	var auto_plan := pending_matches.duplicate()
+	var locked := reserved.duplicate()
+	outlined.clear()
+	ghosts.clear()
+	var n := 0
+	for hit in locked:
+		_commit_match(hit, n)
+		n += 1
+	for hit in auto_plan:
+		_commit_match(hit, n)
+		n += 1
+	reserved.clear()
+	rejected.clear()
+	pending_matches.clear()
+	_score_cache.clear()
 	spell_damage_total = 0
 	basic_damage_total = 0
 	say("system", "Casting begins: %d spells built, %d tiles on the board." % [
@@ -201,6 +408,7 @@ func start_casting() -> void:
 
 # target_index: enemy slot, or -1 for the player (self-target spells only).
 func cast_queued(definition: SpellDefinition, target_index: int) -> String:
+	_score_cache.clear()
 	var queue_index := -1
 	for i in queue.size():
 		if queue[i].definition == definition:
@@ -286,8 +494,7 @@ func backlash() -> bool:
 	var ok := DeadlockResolver.backlash(state, board, lines)
 	say_lines(lines)
 	if ok:
-		outlined.clear()
-		ghosts.clear()
+		_reset_marks()
 	return ok
 
 
@@ -295,8 +502,7 @@ func fizzle() -> void:
 	var lines: Array[String] = []
 	DeadlockResolver.fizzle(board, lines)
 	say_lines(lines)
-	outlined.clear()
-	ghosts.clear()
+	_reset_marks()
 
 
 # ---------- log ----------

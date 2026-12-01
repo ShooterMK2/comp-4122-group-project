@@ -18,11 +18,22 @@ static func resolve_queue(queue: Array[QueuedSpell], state: BattleState,
 	return total
 
 # A board spell: the caster is the player, the target is the selected enemy.
-static func resolve_spell(q: QueuedSpell, state: BattleState, _log: Array[String]) -> int:
-	var target := state.player if q.definition.target_kind == SpellDefinition.TargetKind.SELF \
-		else state.enemies[state.target_index]
-	apply_special_tiles(q.special_tiles, state.player, target, _log)
-	return cast(q.definition, state.player, target, state, _log)
+static func resolve_spell(q: QueuedSpell, state: BattleState, log: Array[String]) -> int:
+	var targets: Array[CombatantState] = []
+	if q.definition.target_kind == SpellDefinition.TargetKind.SELF:
+		targets.append(state.player)
+	elif q.definition.target_kind == SpellDefinition.TargetKind.ALL_HOSTILE:
+		for e in state.enemies:
+			if not e.is_dead():
+				targets.append(e)
+	else:
+		targets.append(state.enemies[state.target_index])
+
+	var total := 0
+	for t in targets:
+		apply_special_tiles(q.special_tiles, state.player, t, log)
+		total += cast(q.definition, state.player, t, state, log)
+	return total
 
 static func apply_special_tiles(tiles: Array[int], caster: CombatantState,
 		target: CombatantState, _log: Array[String]) -> void:

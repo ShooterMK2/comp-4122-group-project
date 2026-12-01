@@ -119,7 +119,8 @@ func _seed_starter() -> void:
 	for frag in StarterContent.fragments():
 		_fragments[frag.id] = frag
 		_fragment_acquired[frag.id] = _next_acquire_seq()
-		_fragment_deck.append(frag.id)
+		if _fragment_deck.size() < RunConfig.FRAGMENT_DECK_SIZE:
+			_fragment_deck.append(frag.id)
 	for eq in StarterContent.all_equipment():
 		_add_entry(eq.id, ItemCategory.Kind.EQUIPMENT, 1, eq)
 	# Chapter 1: own gear but start unequipped (1A). All catalog items owned for testing.
@@ -147,7 +148,7 @@ func _seed_starter() -> void:
 	for ult in UltimateLibrary.all():
 		_ultimates[ult.id] = ult
 		_ultimate_acquired[ult.id] = _next_acquire_seq()
-	equipped_ultimate_id = &""
+	equipped_ultimate_id = ""
 
 func _add_entry(id: StringName, category: int, qty: int, ref: Resource) -> void:
 	var seq := _next_acquire_seq()
@@ -629,6 +630,16 @@ func create_battle_draw() -> FragmentDeckDraw:
 	var draw := FragmentDeckDraw.new()
 	draw.setup_from_definitions(fragment_deck_defs())
 	return draw
+
+func grant_fragment(frag: FragmentDefinition) -> String:
+	if frag == null:
+		return "No fragment."
+	if _fragments.has(frag.id):
+		return "Fragment already owned."
+	_fragments[frag.id] = frag
+	_fragment_acquired[frag.id] = _next_acquire_seq()
+	changed.emit()
+	return ""
 
 # ---------- ultimates ----------
 func owns_ultimate(id: StringName) -> bool:

@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" uid="uid://bnfk86cm7i1xs" path="res://assets/enemies/enemy_wooden_dummy.png" id="2_wnsej"]
 [ext_resource type="FontFile" uid="uid://ddn1lswv0ikau" path="res://dontTrack/LocalAssets/quadlet-fonts/Quadlet/Quadlet.ttf" id="3_font"]
 [ext_resource type="PackedScene" uid="uid://buno6w5sl62jo" path="res://scenes/battle/ui/status_chip.tscn" id="4_7p0qe"]
-[ext_resource type="Texture2D" uid="uid://bicdlgekianpo" path="res://assets/ui/hp_bar_frame.png" id="5_progress"]
 [ext_resource type="Script" uid="uid://dn747alp275jw" path="res://scripts/battle/ui_scene/actor_hitbox.gd" id="7_o4kih"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_wnsej"]
@@ -23,6 +22,9 @@ animations = [{
 [sub_resource type="LabelSettings" id="LabelSettings_name"]
 font = ExtResource("3_font")
 font_size = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_p18a1"]
+bg_color = Color(1, 0, 0, 1)
 
 [node name="EnemyActor" type="Control" unique_id=385133714]
 custom_minimum_size = Vector2(128, 256)
@@ -113,18 +115,15 @@ custom_minimum_size = Vector2(12, 12)
 custom_maximum_size = Vector2(12, 12)
 layout_mode = 2
 
-[node name="HpBar" type="TextureProgressBar" parent="SpriteWarpper/SpriteSlot/SpriteUI" unique_id=243226836]
+[node name="HpBar" type="ProgressBar" parent="SpriteWarpper/SpriteSlot/SpriteUI" unique_id=531906512]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 mouse_filter = 2
+theme_override_colors/font_color = Color(0.9490196, 1, 0.9490196, 1)
+theme_override_styles/fill = SubResource("StyleBoxFlat_p18a1")
 value = 100.0
-nine_patch_stretch = true
-stretch_margin_left = 6
-stretch_margin_top = 6
-stretch_margin_right = 6
-stretch_margin_bottom = 6
-texture_over = ExtResource("5_progress")
-texture_progress = ExtResource("5_progress")
+show_percentage = false
 
 [node name="HpLabel" type="Label" parent="SpriteWarpper/SpriteSlot/SpriteUI/HpBar" unique_id=136334810]
 unique_name_in_owner = true
@@ -134,7 +133,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 16
 text = "0/0"
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -2,14 +2,12 @@ class_name BattleController
 extends Control
 # Wires the battle scene to a BattleSession. Rules live in BattleSession; "what is allowed
 # right now" lives in BattleFlow; this node only translates UI input and redraws.
-# Launch: instance the scene, set `encounter` (or call start(encounter) after add_child),
-# and connect battle_finished. With no listener, the scene reloads when the result is confirmed.
 
 signal battle_finished(result: BattleResult)
-signal enemy_acted(enemy_index: int, text: String)     # for a future floating-text label
+signal enemy_acted(enemy_index: int, text: String)
 
 @export var encounter: EncounterDefinition
-@export var enemy_action_delay := 0.6    # TUNABLE: seconds before each enemy acts; 0 = instant
+@export var enemy_action_delay := 0.6
 
 @onready var _battlefield: BattlefieldPanel = %Battlefield
 @onready var _top_panel: TopPanel = %TopPanel
@@ -25,6 +23,12 @@ var _selected_spell: SpellDefinition
 var _inspect_player := false
 var _result_data: BattleResult
 var _started := false
+
+var _manual_selection: Array[Vector2i] = []
+var _manual_choice := 0            # which matching spell Tab / wheel selected (0 = strongest)
+var _last_press_cell := Vector2i(-1, -1)
+var _last_press_ms := 0
+var _ignore_drag := false
 
 
 func _ready() -> void:
@@ -56,6 +60,9 @@ func _connect_signals() -> void:
 	_io.spell_zone.card_clicked.connect(_on_card_clicked)
 	_io.board_view.cell_clicked.connect(_on_cell_clicked)
 	_io.board_view.fragment_dropped.connect(_place)
+	_io.board_view.manual_press.connect(_on_manual_press)
+	_io.board_view.manual_drag.connect(_on_manual_drag)
+	_io.board_view.manual_remove.connect(_on_manual_remove)
 	_io.hand_view.card_selected.connect(_on_hand_selected)
 	_io.hand_view.card_rotate.connect(_on_hand_rotate)
 	_io.hand_view.card_drag_started.connect(_on_hand_drag_started)
@@ -68,6 +75,31 @@ func _connect_signals() -> void:
 	_result.restart_pressed.connect(_on_result_confirmed)
 
 
+# Tab / mouse wheel cycles through the spells that fit the current manual selection.
+# Uses _input because Tab is otherwise consumed by focus navigation.
+func _input(event: InputEvent) -> void:
+	if not _started or not _manual_ok() or _manual_selection.is_empty():
+		return
+	var step := 0
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode == KEY_TAB:
+		step = -1 if event.shift_pressed else 1
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			step = -1
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			step = 1
+	if step == 0:
+		return
+	var hits := _session.selection_matches(_manual_selection)
+	if hits.size() < 2:
+		return
+	_manual_choice = posmod(_manual_choice + step, hits.size())
+	_describe_selection()
+	_refresh_board()
+	get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _started or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
@@ -76,8 +108,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _flow.can_place() and event.keycode == KEY_R:
 		_rotate(_selected_fragment)
 
-
-# ---------- turn flow ----------
 
 func _advance() -> void:
 	while not _session.state.over:
@@ -107,10 +137,12 @@ func _begin_player_turn() -> void:
 	_selected_fragment = -1
 	_selected_spell = null
 	_inspect_player = false
+	_manual_selection.clear()
+	_manual_choice = 0
 	_flow.enter(BattleFlow.Phase.CHANTING)
 	_battlefield.set_drop_enabled(false)
 	_io.set_phase(BattleIO.Phase.CHANTING)
-	_io.set_hint("Chanting: drag a fragment onto the board, or click it, then a cell. R or right-click rotates. Then press CAST.")
+	_io.set_hint("Chanting: bright frames = spells that will form (★ = strongest). Right-click a frame to disable it. Draw your own shape and double-click to lock it. Then CAST.")
 	if _session.is_deadlocked():
 		_open_deadlock()
 	_refresh_all()
@@ -120,6 +152,8 @@ func _finish_player_turn(extra: Array[String] = []) -> void:
 	_session.finish_player_turn(extra)
 	_selected_fragment = -1
 	_selected_spell = null
+	_manual_selection.clear()
+	_manual_choice = 0
 	_flow.enter(BattleFlow.Phase.ENEMY_TURN)
 	if _check_outcome():
 		return
@@ -155,7 +189,7 @@ func _on_result_confirmed() -> void:
 		battle_finished.emit(_result_data)
 
 
-# ---------- chanting input ----------
+# ---------- chanting input: fragments ----------
 
 func _on_hand_selected(index: int) -> void:
 	if not _flow.can_place():
@@ -183,11 +217,9 @@ func _rotate(index: int) -> void:
 	_refresh_hand.call_deferred()
 
 
+# Placement only: with no fragment selected, clicks belong to the manual-selection handlers.
 func _on_cell_clicked(anchor: Vector2i) -> void:
-	if not _flow.can_place():
-		return
-	if _selected_fragment < 0:
-		_io.set_hint("Select a fragment first.")
+	if not _flow.can_place() or _selected_fragment < 0:
 		return
 	_place(_selected_fragment, anchor)
 
@@ -202,13 +234,106 @@ func _place(index: int, anchor: Vector2i) -> void:
 		_io.set_hint(error)
 		return
 	_selected_fragment = -1
+	_manual_selection.clear()
+	_manual_choice = 0
 	_io.set_hint("Placed %d tiles." % tiles)
 	_refresh_all.call_deferred()
+
+
+# ---------- chanting input: manual selection ----------
+
+func _manual_ok() -> bool:
+	return _flow.can_place() and _selected_fragment < 0
+
+
+func _on_manual_press(anchor: Vector2i, _is_double: bool) -> void:
+	if not _manual_ok():
+		return
+	_ignore_drag = false
+	var now := Time.get_ticks_msec()
+	var is_double := anchor == _last_press_cell and now - _last_press_ms < 400
+	_last_press_cell = anchor
+	_last_press_ms = now
+	if _session.is_reserved(anchor):
+		_session.unreserve_at(anchor)
+		_ignore_drag = true
+		_last_press_cell = Vector2i(-1, -1)
+		_io.set_hint("Unlocked.")
+		_refresh_board()
+		return
+	if is_double:
+		_last_press_cell = Vector2i(-1, -1)
+		_lock_selection()
+		return
+	_add_to_selection(anchor)
+
+
+func _on_manual_drag(anchor: Vector2i) -> void:
+	if _manual_ok() and not _ignore_drag:
+		_add_to_selection(anchor)
+
+
+# Right-click: unlock > drop from selection > disable auto match > restore > clear selection.
+func _on_manual_remove(anchor: Vector2i) -> void:
+	if not _manual_ok():
+		return
+	_manual_choice = 0
+	if _session.unreserve_at(anchor):
+		_io.set_hint("Unlocked.")
+	elif _manual_selection.has(anchor):
+		_manual_selection.erase(anchor)
+	elif _session.reject_at(anchor):
+		_io.set_hint("Auto match disabled (grey). Right-click it again to restore.")
+	elif _session.restore_rejected_at(anchor):
+		_io.set_hint("Auto match restored.")
+	else:
+		_manual_selection.clear()
+	_refresh_board()
+
+
+func _add_to_selection(anchor: Vector2i) -> void:
+	if _session.is_reserved(anchor) or _manual_selection.has(anchor):
+		return
+	_manual_selection.append(anchor)
+	_manual_choice = 0
+	_describe_selection()
+	_refresh_board()
+
+
+func _describe_selection() -> void:
+	var hits := _session.selection_matches(_manual_selection)
+	if hits.is_empty():
+		_io.set_hint("Selection: %d cells (not a spell yet)." % _manual_selection.size())
+		return
+	var spell: SpellDefinition = _session.pick(hits, _manual_choice)["spell"]
+	var extra := ""
+	if hits.size() > 1:
+		extra = " (%d/%d, Tab or wheel to switch)" % [
+				posmod(_manual_choice, hits.size()) + 1, hits.size()]
+	_io.set_hint("Valid: %s%s. Double-click to lock." % [spell.display_name, extra])
+
+
+func _lock_selection() -> void:
+	var error := _session.reserve_selection(_manual_selection, _manual_choice)
+	if not error.is_empty():
+		_io.set_hint(error)
+		_refresh_board()
+		return
+	var locked: Dictionary = _session.reserved.back()
+	var spell: SpellDefinition = locked["spell"]
+	_manual_selection.clear()
+	_manual_choice = 0
+	_io.set_hint("Locked %s. Click it to unlock, or CAST." % spell.display_name)
+	_refresh_board()
 
 
 func _on_cast_pressed() -> void:
 	if not _flow.can_start_casting():
 		return
+	if not _manual_selection.is_empty():
+		_session.reserve_selection(_manual_selection, _manual_choice)
+	_manual_selection.clear()
+	_manual_choice = 0
 	_session.start_casting()
 	_selected_fragment = -1
 	_selected_spell = null
@@ -283,6 +408,8 @@ func _on_enemy_clicked(index: int) -> void:
 			or state.enemies[index].is_dead():
 		return
 	state.target_index = index
+	if _flow.phase == BattleFlow.Phase.CHANTING:
+		_session.refresh_plan()
 	_inspect_player = false
 	_refresh_all()
 
@@ -341,8 +468,28 @@ func _refresh_all() -> void:
 
 
 func _refresh_board() -> void:
-	_io.board_view.outlined = _session.outlined
+	var outlined: Dictionary = _session.outlined.duplicate()
+	if not _manual_selection.is_empty():
+		var hits := _session.selection_matches(_manual_selection)
+		var col := Color(1.0, 0.35, 0.35)
+		if not hits.is_empty():
+			col = BattleSession.element_color(_session.pick(hits, _manual_choice)["spell"])
+		for p in _manual_selection:
+			outlined[p] = col
+	var best := _session.strongest_match()
+	var star := Vector2i(-1, -1)
+	var tip := ""
+	if not best.is_empty():
+		for p: Vector2i in best["cells"]:
+			if star.x < 0 or p.y < star.y or (p.y == star.y and p.x < star.x):
+				star = p
+		var best_spell: SpellDefinition = best["spell"]
+		tip = "Strongest: %s (%d dmg)" % [best_spell.display_name, _session.match_damage(best)]
+	_io.board_view.outlined = outlined
 	_io.board_view.ghosts = _session.ghosts
+	_io.board_view.dimmed = _session.reserved_cells()
+	_io.board_view.star_cell = star
+	_io.board_view.star_tip = tip
 	_io.board_view.refresh()
 
 
@@ -353,14 +500,18 @@ func _refresh_hand() -> void:
 func _refresh_spells() -> void:
 	var mode := SpellZone.Mode.CASTING if _flow.phase == BattleFlow.Phase.CASTING \
 			else SpellZone.Mode.CHANTING
+	var best := _session.strongest_match()
 	var entries: Array[Dictionary] = []
 	for definition in _session.spells:
 		var first := _session.first_queued(definition)
 		var projected := -1
 		if first != null:
 			projected = _projected_damage(first)
+		elif _flow.phase == BattleFlow.Phase.CHANTING:
+			projected = _session.pending_projected(definition)
 		entries.append({"definition": definition, "count": _session.queued_count(definition),
-				"projected": projected})
+				"projected": projected,
+				"strongest": not best.is_empty() and best["spell"] == definition})
 	_io.spell_zone.show_spells(entries, mode)
 	_io.spell_zone.set_selected(_selected_spell)
 
@@ -390,7 +541,6 @@ func _refresh_detail() -> void:
 		var tiles := _session.board.filled_count()
 		if tiles > 0:
 			data["basic_tiles"] = tiles
-			# TargetDetail expects DamageCalculator.explain_* dictionaries, not summary strings.
 			data["basic_info"] = DamageCalculator.explain_basic_attack(
 					tiles, sim.player, sim.enemies[index], sim.terrain)
 	if spell != null:

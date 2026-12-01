@@ -9,6 +9,7 @@ signal card_clicked(definition: SpellDefinition, is_double: bool)
 var _selected: SpellDefinition = null
 var _slots: Array[SpellCard] = []
 
+
 func _ready() -> void:
 	for child in %Flow.get_children():
 		var card := child as SpellCard
@@ -20,7 +21,8 @@ func _ready() -> void:
 		card.clicked.connect(func(d: SpellDefinition, dbl: bool): card_clicked.emit(d, dbl))
 		_slots.append(card)
 
-# entries: [{"definition": SpellDefinition, "count": int, "projected": int}]
+
+# entries: [{"definition": SpellDefinition, "count": int, "projected": int, "strongest": bool}]
 func show_spells(entries: Array[Dictionary], mode: Mode) -> void:
 	var compact := mode == Mode.CHANTING
 	var used := 0
@@ -31,6 +33,7 @@ func show_spells(entries: Array[Dictionary], mode: Mode) -> void:
 			push_warning("SpellZone: more spells than card slots (%d)" % _slots.size())
 			break
 		var card := _slots[used]
+		card.strongest = e.get("strongest", false)
 		card.show_spell(e["definition"], e["count"], e.get("projected", -1), compact)
 		card.draggable = not compact
 		card.selectable = not compact
@@ -38,6 +41,7 @@ func show_spells(entries: Array[Dictionary], mode: Mode) -> void:
 		used += 1
 	for i in range(used, _slots.size()):
 		_slots[i].visible = false
+
 
 # Pass null to clear the selection.
 func set_selected(definition: SpellDefinition) -> void:
