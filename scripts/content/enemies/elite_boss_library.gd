@@ -15,14 +15,14 @@ static func noble_knight() -> EnemyDefinition:
 				SkillDefinition.make_attack(&"knight_light2", "Knight Slash", Tier.LIGHT),
 				SkillDefinition.make_attack(&"knight_light3", "Knight Slash", Tier.LIGHT),
 				SkillDefinition.make_attack(&"knight_medium", "Knight Crush", Tier.MEDIUM),
-			], {"hp": 1.45, "atk": 1.25, "def": 1.30, "spd": 0.95})
+			], {"hp": 1.20, "atk": 1.25, "def": 1.30, "spd": 0.95})
 
 static func soldier_i() -> EnemyDefinition:
 	return _make("Soldier I", EnemyDefinition.Rank.MINOR, &"soldier_i",
 			Color(0.55, 0.42, 0.32),
 			[E.FIRE, E.ICE, E.LIGHTNING], [E.WIND], [
-				SkillDefinition.minor_support(&"sol_i_rally", TK.ALLY_ELITE, 0, true, 3),
 				SkillDefinition.minor_attack(&"sol_i_vl1", Tier.VERY_LIGHT),
+				SkillDefinition.minor_support(&"sol_i_rally", TK.ALLY_ELITE, 0, true, 3),
 				SkillDefinition.minor_attack(&"sol_i_vl2", Tier.VERY_LIGHT),
 				SkillDefinition.minor_attack(&"sol_i_vl3", Tier.VERY_LIGHT),
 				SkillDefinition.minor_attack(&"sol_i_light", Tier.LIGHT),
@@ -32,8 +32,8 @@ static func soldier_ii() -> EnemyDefinition:
 	return _make("Soldier II", EnemyDefinition.Rank.MINOR, &"soldier_ii",
 			Color(0.48, 0.50, 0.58),
 			[E.ICE, E.EARTH, E.LIGHTNING], [E.DARK], [
-				SkillDefinition.minor_support(&"sol_ii_guard", TK.ALLY_ELITE, 1, true, 3),
 				SkillDefinition.minor_attack(&"sol_ii_vl1", Tier.VERY_LIGHT),
+				SkillDefinition.minor_support(&"sol_ii_guard", TK.ALLY_ELITE, 1, true, 3),
 				SkillDefinition.minor_attack(&"sol_ii_vl2", Tier.VERY_LIGHT),
 				SkillDefinition.minor_attack(&"sol_ii_vl3", Tier.VERY_LIGHT),
 				SkillDefinition.minor_attack(&"sol_ii_light", Tier.LIGHT),
@@ -43,8 +43,8 @@ static func soldier_iii() -> EnemyDefinition:
 	return _make("Soldier III", EnemyDefinition.Rank.MINOR, &"soldier_iii",
 			Color(0.42, 0.55, 0.45),
 			[E.ICE, E.WIND, E.LIGHTNING], [E.EARTH], [
-				SkillDefinition.minor_support(&"sol_iii_haste", TK.ALLY_ELITE, 2, true, 3),
 				SkillDefinition.minor_attack(&"sol_iii_vl1", Tier.VERY_LIGHT),
+				SkillDefinition.minor_support(&"sol_iii_haste", TK.ALLY_ELITE, 2, true, 3),
 				SkillDefinition.minor_attack(&"sol_iii_vl2", Tier.VERY_LIGHT),
 				SkillDefinition.minor_attack(&"sol_iii_vl3", Tier.VERY_LIGHT),
 				SkillDefinition.minor_attack(&"sol_iii_light", Tier.LIGHT),
@@ -64,7 +64,7 @@ static func inferno_being() -> EnemyDefinition:
 				SkillDefinition.make_attack(&"inf_med4", "Magma Claw", Tier.MEDIUM),
 				SkillDefinition.make_ailment(&"inf_scorch", "Scorching Brand", A.SCORCH,
 						BattleConfig.AILMENT_SCORCH_DEFAULT_TURNS),
-			], {"hp": 1.70, "atk": 1.35, "def": 1.20, "spd": 0.90})
+			], {"hp": 4.2, "atk": 1.05, "def": 1.20, "spd": 0.90})
 
 static func elite_roster() -> Array[EnemyDefinition]:
 	return [noble_knight(), soldier_i(), soldier_ii(), soldier_iii()]

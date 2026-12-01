@@ -40,9 +40,9 @@ const LEVEL_UP_DEFENCE := 1
 const LEVEL_UP_SPEED := 0.35
 
 # XP tuned so Zone 1 band exit tracks terrain enemy levels.
-const BATTLE_XP_BASE := 16
-const BATTLE_XP_PER_ENEMY_LEVEL := 6
-const MILESTONE_ZONE_EXIT_XP := 90
+const BATTLE_XP_BASE := 28
+const BATTLE_XP_PER_ENEMY_LEVEL := 9
+const MILESTONE_ZONE_EXIT_XP := 160
 const MILESTONE_NODE_XP := 20
 
 # Soft overlevel combat curve (gap = encounter_level - player_level)

@@ -2,15 +2,17 @@ class_name EnemyIntentSystem
 extends RefCounted
 
 const K := SkillEffect.Kind
+const LAST_NON_ATTACK_KEY := "last_non_attack"
 
 static func pick_skill(def: EnemyDefinition, turn: int,
 		caster: CombatantState = null) -> SkillDefinition:
 	if def == null or def.skills.is_empty():
 		return null
 	var skill: SkillDefinition = def.skills[(maxi(turn, 1) - 1) % def.skills.size()]
-	# Minors: same buff/debuff/ailment needs MINOR_EFFECT_RECAST_COOLDOWN turns between casts.
+	# Minors: a buff, heal, or ailment cannot follow another one, and the same
+	# effect cannot repeat until MINOR_EFFECT_RECAST_COOLDOWN rounds have passed.
 	if caster != null and not caster.is_player and caster.behavior_id == &"" \
-			and _effect_on_cooldown(caster, skill, turn):
+			and (_effect_on_cooldown(caster, skill, turn) or _repeats_non_attack(caster, skill)):
 		return _filler_attack(def, skill)
 	return skill
 
@@ -27,6 +29,12 @@ static func effect_keys(skill: SkillDefinition) -> Array[String]:
 			K.APPLY_AILMENT:
 				keys.append("ailment_%d" % fx.amount)
 	return keys
+
+static func _repeats_non_attack(caster: CombatantState, skill: SkillDefinition) -> bool:
+	if skill == null or skill.kind == SkillDefinition.SkillKind.ATTACK:
+		return false
+	return int(caster.ai_effect_last_turn.get(LAST_NON_ATTACK_KEY, 0)) == 1
+
 
 static func _effect_on_cooldown(caster: CombatantState, skill: SkillDefinition, turn: int) -> bool:
 	var cd := BattleConfig.MINOR_EFFECT_RECAST_COOLDOWN
@@ -49,6 +57,8 @@ static func _filler_attack(def: EnemyDefinition, blocked: SkillDefinition) -> Sk
 static func mark_effects_cast(caster: CombatantState, skill: SkillDefinition, turn: int) -> void:
 	if caster == null or skill == null or caster.is_player or caster.behavior_id != &"":
 		return
+	caster.ai_effect_last_turn[LAST_NON_ATTACK_KEY] = \
+			0 if skill.kind == SkillDefinition.SkillKind.ATTACK else 1
 	for key in effect_keys(skill):
 		caster.ai_effect_last_turn[key] = turn
 

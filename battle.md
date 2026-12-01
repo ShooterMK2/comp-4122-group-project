@@ -350,7 +350,7 @@ A weakness hit is registered only when the spell's final damage is greater than 
 
 ## 6. Enemy skills and ailments
 
-Units with an empty `behavior_id` are minors. On battle round \(T\) they use `skills[(T - 1) mod count]`. The same buff, debuff, or ailment cannot be cast again until 6 rounds have passed; an Attack from the same list is used instead, or a generated Light strike if the list has no Attack.
+Units with an empty `behavior_id` are minors. On battle round \(T\) they use `skills[(T - 1) mod count]`. The same buff, debuff, or ailment cannot be cast again until 6 rounds have passed, and a non-attack cannot follow another non-attack. An Attack from the same list is used instead, or a generated Light strike if the list has no Attack.
 
 | Skill kind | Behaviour |
 |---|---|
@@ -523,7 +523,7 @@ Scripted units (`behavior_id` set) use their own action count, not the battle ro
 
 ### The Noble Knight
 
-Weak to Ice, Earth, Dark. Strong to Lightning. Kind bias HP ×1.45, ATK ×1.25, DEF ×1.30, SPD ×0.95.
+Weak to Ice, Earth, Dark. Strong to Lightning. Kind bias HP ×1.20, ATK ×1.25, DEF ×1.30, SPD ×0.95.
 
 Cycle: Light, Light, Light, Medium.
 
@@ -535,15 +535,15 @@ Each is rank minor for Break (threshold 3–5) but uses scripted AI.
 
 | Soldier | Weak | Strong | Opens the cycle with |
 |---|---|---|---|
-| I | Fire, Ice, Lightning | Wind | ATK buff on the knight, 3 turns |
-| II | Ice, Earth, Lightning | Dark | DEF buff on the knight, 3 turns |
-| III | Ice, Wind, Lightning | Earth | SPD buff on the knight, 3 turns |
+| I | Fire, Ice, Lightning | Wind | Very Light, then ATK buff on the knight, 3 turns |
+| II | Ice, Earth, Lightning | Dark | Very Light, then DEF buff on the knight, 3 turns |
+| III | Ice, Wind, Lightning | Earth | Very Light, then SPD buff on the knight, 3 turns |
 
-Then Very Light ×3, then Light. Every 10th action heals the living elite for 5% of the knight's max HP and does not advance the cycle.
+Then Very Light ×2, then Light. Every 10th action heals the living elite for 5% of the knight's max HP and does not advance the cycle.
 
 ### The Inferno Being
 
-Weak to Ice, Wind, and Earth. Strong to Fire and Dark. Kind bias HP ×1.70, ATK ×1.35, DEF ×1.20, SPD ×0.90.
+Weak to Ice, Wind, and Earth. Strong to Fire and Dark. Kind bias HP ×4.2, ATK ×1.05, DEF ×1.20, SPD ×0.90. The HP bias is larger because it sits on the flatter shared curve; absolute HP stays near 350.
 
 Cycle: Medium, Medium, Heavy, random self ATK/DEF/SPD buff for 3 turns, Medium, Medium, Scorch 3 turns.
 
