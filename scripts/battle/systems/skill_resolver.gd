@@ -5,7 +5,7 @@ extends RefCounted
 const K := SkillEffect.Kind
 const A := AilmentTypes.Ailment
 
-# damage = ceil(C_tier * P(L) * ATK/ATK_ref * atk_mult * weaken * defence * random)
+# damage = ceil(C_tier * P(L) * ATK/ATK_ref * atk_mult * weaken * defence * random * Broken)
 # defence_mult uses the same curve as player spells; random uses DAMAGE_RANDOM_MIN/MAX.
 static func attack_damage(skill: SkillDefinition, caster: CombatantState,
 		defender: CombatantState = null, terrain: TerrainDefinition = null,
@@ -22,6 +22,7 @@ static func attack_damage(skill: SkillDefinition, caster: CombatantState,
 				caster, defender, Elements.Element.NONE, terrain)
 	raw *= DamageCalculator.overlevel_multiplier_of(caster, defender)
 	raw *= randf_range(BattleConfig.DAMAGE_RANDOM_MIN, BattleConfig.DAMAGE_RANDOM_MAX)
+	raw *= DamageCalculator.broken_multiplier_of(defender)
 	return maxi(0, ceili(raw))
 
 static func resolve_target(skill: SkillDefinition, caster: CombatantState,

@@ -46,7 +46,7 @@ static func activate(state: BattleState, ult: UltimateDefinition, spent: float,
 				# Fixed damage — no ATK gear scaling (Crowd Control).
 				var dmg := maxi(1, raw)
 				dmg = maxi(1, ceili(float(dmg) * DamageCalculator.overlevel_multiplier_of(
-					state.player, enemy)))
+					state.player, enemy) * DamageCalculator.broken_multiplier_of(enemy)))
 				var res := enemy.take_damage(dmg)
 				hits.append("%s %d" % [enemy.display_name, res["hp"] + res["absorbed"]])
 			log_lines.append("%s hits all: %s." % [

@@ -170,7 +170,9 @@ func _advance() -> void:
 
 
 func _begin_player_turn() -> void:
-	_session.begin_player_turn()
+	if not _session.begin_player_turn():
+		_finish_player_turn()
+		return
 	_selected_fragment = -1
 	_selected_spell = null
 	_inspect_player = false
@@ -623,10 +625,11 @@ func _refresh_detail() -> void:
 			fx.append(effect.describe())
 		data["spell_effects"] = ", ".join(fx)
 		var first := _session.first_queued(spell)
-		if first != null and spell.base_damage > 0 and not on_player:
+		var shown_base := SpellResolver.damage_base_of(spell)
+		if first != null and shown_base > 0 and not on_player:
 			var target := sim.enemies[index]
 			SpellResolver.apply_special_tiles(first.special_tiles, sim.player, target, [])
 			data["spell_info"] = DamageCalculator.explain_spell(
-					spell.base_damage, sim.player, target,
+					float(shown_base), sim.player, target,
 					spell.primary_element(), spell.other_multiplier, sim.terrain)
 	_io.target_detail.show_data(subject, data)

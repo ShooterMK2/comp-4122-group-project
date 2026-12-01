@@ -188,7 +188,7 @@ func advance_special_tiles() -> void:
 		if _special_tiles[i] == EMPTY:
 			continue
 		_special_ages[i] += 1
-		if _special_ages[i] >= 2:
+		if _special_ages[i] >= BattleConfig.SPECIAL_TILE_LIFETIME:
 			_special_tiles[i] = EMPTY
 			_special_ages[i] = 0
 			changed_tiles = true
