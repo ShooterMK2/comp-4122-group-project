@@ -56,8 +56,12 @@ func run_enemy_turn(actor: int) -> String:
 	var lines: Array[String] = []
 	TurnResolver.run_enemy_action(state, index, lines)
 	say_lines(lines)
-	TurnOrderSystem.finish_action(state, actor)
 	return text
+
+
+## Call after the skill banner finishes so the turn bar advances with the action.
+func complete_enemy_turn(actor: int) -> void:
+	TurnOrderSystem.finish_action(state, actor)
 
 
 func intent_text(index: int) -> String:

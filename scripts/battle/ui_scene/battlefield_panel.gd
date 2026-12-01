@@ -15,6 +15,14 @@ const POPUP_RISE := 36.0          # TUNABLE: pixels the popup floats upward
 const POPUP_TIME := 1.1           # TUNABLE: seconds before the popup has faded out
 const POPUP_FONT_SIZE := 16
 const POPUP_COLOR := Color(1.0, 0.45, 0.4)
+# Skill name plaque under the info bar. On screen for this long, then a short gap before the next skill.
+const SKILL_BANNER_DURATION := 2.8
+const SKILL_BANNER_GAP := 0.2
+const SKILL_BANNER_TOP := 58.0
+const SKILL_BANNER_FONT := 18
+const SKILL_BANNER_PAD_X := 14
+const SKILL_BANNER_PAD_Y := 6
+const SKILL_BANNER_MIN_W := 140.0
 
 @onready var _player_panel: PlayerPanel = %PlayerPanel
 @onready var _enemy_slots: HBoxContainer = %EnemySlots
@@ -23,6 +31,8 @@ const POPUP_COLOR := Color(1.0, 0.45, 0.4)
 var player_actor: PlayerActor
 var _drop_enabled := false
 var _popup: Label
+var _skill_banner: Control
+var _skill_banner_tween: Tween
 
 
 func _ready() -> void:
@@ -131,3 +141,76 @@ func show_popup_at_player(text: String) -> void:
 	tween.tween_property(label, "position:y", label.position.y - POPUP_RISE, POPUP_TIME)
 	tween.tween_property(label, "modulate:a", 0.0, POPUP_TIME).set_delay(POPUP_TIME * 0.4)
 	tween.chain().tween_callback(label.queue_free)
+
+
+## Shows the skill name immediately. finish_enemy_skill_banner() clears it after 2.8 seconds.
+func begin_enemy_skill_banner(_enemy_index: int, skill_name: String) -> void:
+	_clear_skill_banner()
+	var name_text := skill_name.strip_edges()
+	if name_text.is_empty():
+		name_text = "Attack"
+	var banner := _make_skill_banner(name_text)
+	add_child(banner)
+	_skill_banner = banner
+	banner.position = _banner_rest_position(banner)
+	banner.modulate.a = 1.0
+	banner.scale = Vector2.ONE
+	_skill_banner_tween = create_tween()
+	_skill_banner_tween.tween_interval(SKILL_BANNER_DURATION)
+
+
+## Waits out the 2.8 seconds, removes the banner, then leaves a short gap before the next skill.
+func finish_enemy_skill_banner() -> void:
+	var tween := _skill_banner_tween
+	if tween != null and tween.is_valid():
+		await tween.finished
+	_clear_skill_banner()
+	await get_tree().create_timer(SKILL_BANNER_GAP).timeout
+
+
+func _make_skill_banner(skill_name: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 60
+	panel.pivot_offset = Vector2(SKILL_BANNER_MIN_W * 0.5, 16.0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.07, 0.1, 0.92)
+	style.border_color = Color(0.92, 0.84, 0.55, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(2)
+	style.content_margin_left = SKILL_BANNER_PAD_X
+	style.content_margin_right = SKILL_BANNER_PAD_X
+	style.content_margin_top = SKILL_BANNER_PAD_Y
+	style.content_margin_bottom = SKILL_BANNER_PAD_Y
+	panel.add_theme_stylebox_override("panel", style)
+	var label := Label.new()
+	label.text = skill_name
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", SKILL_BANNER_FONT)
+	label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88, 1.0))
+	label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.06, 1.0))
+	label.add_theme_constant_override("outline_size", 3)
+	panel.add_child(label)
+	panel.custom_minimum_size = Vector2(SKILL_BANNER_MIN_W, 0.0)
+	return panel
+
+
+func _banner_rest_position(banner: Control) -> Vector2:
+	banner.reset_size()
+	var banner_size := banner.get_combined_minimum_size()
+	if banner_size.x < SKILL_BANNER_MIN_W:
+		banner_size.x = SKILL_BANNER_MIN_W
+	banner.pivot_offset = banner_size * 0.5
+	# Fixed under the top info bar, centered. Does not follow which enemy is acting.
+	return Vector2((size.x - banner_size.x) * 0.5, SKILL_BANNER_TOP)
+
+
+func _clear_skill_banner() -> void:
+	if _skill_banner_tween != null and _skill_banner_tween.is_valid():
+		_skill_banner_tween.kill()
+	_skill_banner_tween = null
+	if _skill_banner != null and is_instance_valid(_skill_banner):
+		_skill_banner.queue_free()
+	_skill_banner = null

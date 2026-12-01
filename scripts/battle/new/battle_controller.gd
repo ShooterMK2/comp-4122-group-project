@@ -137,15 +137,22 @@ func _advance() -> void:
 		_flow.enter(BattleFlow.Phase.ENEMY_TURN)
 		_io.set_hint("Enemy turn...")
 		_refresh_all()
-		if enemy_action_delay > 0.0:
-			await get_tree().create_timer(enemy_action_delay).timeout
-			if not is_inside_tree() or _flow.is_ended():
-				return
+		var enemy_index := actor - 1
+		var skill_name := _session.intent_text(enemy_index)
+		# Name appears at once, the hit lands, then the plaque stays for 2.8 seconds.
+		_battlefield.begin_enemy_skill_banner(enemy_index, skill_name)
+		if not is_inside_tree() or _flow.is_ended():
+			return
 		var text := _session.run_enemy_turn(actor)
-		enemy_acted.emit(actor - 1, text)
+		enemy_acted.emit(enemy_index, text)
+		_refresh_all()
+		await _battlefield.finish_enemy_skill_banner()
+		if not is_inside_tree() or _flow.is_ended():
+			return
+		_session.complete_enemy_turn(actor)
+		_refresh_all()
 		if _check_outcome():
 			return
-		_refresh_all()
 
 
 func _begin_player_turn() -> void:

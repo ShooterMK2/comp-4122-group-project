@@ -1,6 +1,6 @@
 class_name UltimateLibrary
 extends RefCounted
-# Chapter-1 player ultimates. None are equipped by default.
+# Chapter-1 player ultimates. RunState equips Powerful Charge on a new run.
 
 static func all() -> Array[UltimateDefinition]:
 	var out: Array[UltimateDefinition] = []

@@ -30,7 +30,9 @@ func _ready() -> void:
 	_letter.add_theme_font_size_override("font_size", 16)
 	# The frame is a child so it is drawn above the icon texture.
 	_frame = Control.new()
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.resized.connect(_frame.queue_redraw)
 	_frame.draw.connect(_draw_frame)
 	add_child(_frame)
 

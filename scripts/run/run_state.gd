@@ -129,7 +129,7 @@ func _seed_starter() -> void:
 			_fragment_deck.append(frag.id)
 	for eq in StarterContent.all_equipment():
 		_add_entry(eq.id, ItemCategory.Kind.EQUIPMENT, 1, eq)
-	# Chapter 1: own gear but start unequipped (1A). All catalog items owned for testing.
+	# Demo start: wear the four starter pieces. Extra catalog gear stays in the bag.
 	_add_entry(&"healing_potion", ItemCategory.Kind.CONSUMABLE, 5, StarterContent.healing_potion())
 	_add_entry(&"greater_healing_potion", ItemCategory.Kind.CONSUMABLE, 3, StarterContent.greater_healing_potion())
 	_add_entry(&"protective_ring", ItemCategory.Kind.CONSUMABLE, 2, StarterContent.protective_ring())
@@ -154,7 +154,9 @@ func _seed_starter() -> void:
 	for ult in UltimateLibrary.all():
 		_ultimates[ult.id] = ult
 		_ultimate_acquired[ult.id] = _next_acquire_seq()
-	equipped_ultimate_id = ""
+	for id in [&"starter_rod", &"starter_robe", &"starter_shoes", &"starter_necklace"]:
+		equip_item(id)
+	equipped_ultimate_id = &"ult_powerful_charge"
 
 func _add_entry(id: StringName, category: int, qty: int, ref: Resource) -> void:
 	var seq := _next_acquire_seq()

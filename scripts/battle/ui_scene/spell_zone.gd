@@ -1,37 +1,64 @@
 class_name SpellZone
 extends ScrollContainer
-# A pool of SpellCard slots. Fills them from data. Never creates nodes.
+# Pool of SpellCard slots. Reuses scene children, then spawns extras so the
+# visible list can match the full spell deck (RunConfig.SPELL_DECK_SIZE).
 
 enum Mode { CHANTING, CASTING }
+
+const SPELL_CARD_SCENE := preload("res://scenes/battle/ui/spell_card.tscn")
 
 signal card_clicked(definition: SpellDefinition, is_double: bool)
 
 var _selected: SpellDefinition = null
 var _slots: Array[SpellCard] = []
+var _flow: HFlowContainer
 
 
 func _ready() -> void:
-	for child in %Flow.get_children():
+	_flow = %Flow
+	for child in _flow.get_children():
 		var card := child as SpellCard
 		if card == null:
 			push_warning("SpellZone: '%s' has no spell_card.gd attached; it is ignored" % child.name)
 			child.visible = false
 			continue
-		card.visible = false
-		card.clicked.connect(func(d: SpellDefinition, dbl: bool): card_clicked.emit(d, dbl))
+		_wire_card(card)
+		_slots.append(card)
+
+
+func _wire_card(card: SpellCard) -> void:
+	card.visible = false
+	if not card.clicked.is_connected(_on_card_clicked):
+		card.clicked.connect(_on_card_clicked)
+
+
+func _on_card_clicked(definition: SpellDefinition, is_double: bool) -> void:
+	card_clicked.emit(definition, is_double)
+
+
+func _ensure_slots(needed: int) -> void:
+	while _slots.size() < needed:
+		var card := SPELL_CARD_SCENE.instantiate() as SpellCard
+		if card == null:
+			push_error("SpellZone: spell_card.tscn root is not a SpellCard.")
+			return
+		card.name = "Card%02d" % (_slots.size() + 1)
+		_flow.add_child(card)
+		_wire_card(card)
 		_slots.append(card)
 
 
 # entries: [{"definition": SpellDefinition, "count": int, "projected": int, "strongest": bool}]
 func show_spells(entries: Array[Dictionary], mode: Mode) -> void:
 	var compact := mode == Mode.CHANTING
-	var used := 0
+	var visible_entries: Array[Dictionary] = []
 	for e in entries:
-		if not compact and e["count"] <= 0:
-			continue                              # Casting shows only spells that were built
-		if used >= _slots.size():
-			push_warning("SpellZone: more spells than card slots (%d)" % _slots.size())
-			break
+		if not compact and int(e.get("count", 0)) <= 0:
+			continue  # Casting shows only spells that were built
+		visible_entries.append(e)
+	_ensure_slots(visible_entries.size())
+	var used := 0
+	for e in visible_entries:
 		var card := _slots[used]
 		card.strongest = e.get("strongest", false)
 		card.show_spell(e["definition"], e["count"], e.get("projected", -1), compact)
