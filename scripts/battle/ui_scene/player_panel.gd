@@ -10,12 +10,15 @@ signal clicked
 
 const GLOW_PULSE_TIME := 0.8            # TUNABLE: seconds per half-pulse of the glow
 const HP_TWEEN_TIME := 0.25
+const CHARGE_TWEEN_TIME := 0.28
 const CHIP_SCENE := preload("res://scenes/battle/ui/status_chip.tscn")
 const CHIP_SIZE := Vector2(22, 22)
 const READY_CHARGE := 100.0             # must match BattleSession.ULTIMATE_MIN_CHARGE
 
 var _glow_tween: Tween
 var _hp_tween: Tween
+var _charge_tween: Tween
+var _charge_shown := -1.0
 var _can_ultimate := false
 var _percent: Label
 var _tick: ColorRect
@@ -55,16 +58,58 @@ func refresh(c: CombatantState, charge: float, can_ultimate: bool, _ultimate_lab
 		_hp_tween.kill()
 	_hp_tween = create_tween()
 	_hp_tween.tween_property(%HpBar, "value", pct, HP_TWEEN_TIME)
-	%ChargeBar.value = charge
-	var charge_pct := 0
-	if BattleConfig.CHARGE_GAUGE_MAX > 0.0:
-		charge_pct = clampi(roundi(100.0 * charge / BattleConfig.CHARGE_GAUGE_MAX), 0, 100)
-	if _percent != null:
-		_percent.text = "%d%%" % charge_pct
+	_present_charge(charge)
 	_can_ultimate = can_ultimate and not dead
 	_set_glow(_can_ultimate)
 	_sync_statuses(c)
 	modulate = Color(0.45, 0.45, 0.45) if dead else Color.WHITE
+
+func _present_charge(charge: float) -> void:
+	var previous := _charge_shown
+	if previous < 0.0:
+		_charge_shown = charge
+		_apply_charge_visual(charge)
+		return
+	if is_equal_approx(previous, charge):
+		return
+	_charge_shown = charge
+	if _charge_tween != null:
+		_charge_tween.kill()
+	var bar := %ChargeBar as ProgressBar
+	var from: float = bar.value
+	bar.modulate = Color(1.35, 1.45, 1.7) if charge > previous else Color.WHITE
+	_charge_tween = create_tween()
+	_charge_tween.tween_method(_apply_charge_visual, from, charge, CHARGE_TWEEN_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_charge_tween.parallel().tween_property(bar, "modulate", Color.WHITE, CHARGE_TWEEN_TIME)
+	if charge > previous:
+		_popup_charge_gain(charge - previous)
+
+
+func _apply_charge_visual(value: float) -> void:
+	%ChargeBar.value = value
+	if _percent == null or BattleConfig.CHARGE_GAUGE_MAX <= 0.0:
+		return
+	var charge_pct := clampi(roundi(100.0 * value / BattleConfig.CHARGE_GAUGE_MAX), 0, 100)
+	_percent.text = "%d%%" % charge_pct
+
+
+func _popup_charge_gain(amount: float) -> void:
+	var popup := Label.new()
+	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	popup.text = "+%d" % roundi(amount)
+	popup.z_index = 6
+	popup.add_theme_font_size_override("font_size", 14)
+	popup.add_theme_color_override("font_color", Color(0.72, 0.9, 1.0))
+	popup.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	popup.add_theme_constant_override("outline_size", 4)
+	%ChargeBar.add_child(popup)
+	popup.position = Vector2(%ChargeBar.size.x * 0.55, -4.0)
+	var rise := create_tween()
+	rise.tween_property(popup, "position:y", -20.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	rise.parallel().tween_property(popup, "modulate:a", 0.0, 0.45)
+	rise.finished.connect(popup.queue_free)
+
 
 func _style_charge_bar() -> void:
 	var bg := StyleBoxFlat.new()

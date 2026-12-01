@@ -148,6 +148,7 @@ func _advance() -> void:
 			_begin_player_turn()
 			return
 		_flow.enter(BattleFlow.Phase.ENEMY_TURN)
+		_io.set_phase(BattleIO.Phase.ENEMY)
 		_io.set_hint("Enemy turn...")
 		_refresh_all()
 		var enemy_index := actor - 1

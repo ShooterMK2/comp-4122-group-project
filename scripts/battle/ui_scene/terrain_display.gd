@@ -1,7 +1,7 @@
 class_name TerrainDisplay
 extends PanelContainer
-# Primary and secondary terrain portraits. Hover rows are ATK, then DEF, then SPD.
-# Attacks are ordered by element. Matching buffs stack, and the number is that stack.
+# Primary and secondary terrain portraits. Hover shows the final battle result:
+# attacks by element, then defense, then speed. The number is the combined percent.
 
 const ICON_DIR := "res://assets/icons/terrain/"
 const FALLBACK_COLOR := Color(0.3, 0.45, 0.3)
@@ -89,53 +89,41 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		empty.text = "No modifiers."
 		box.add_child(empty)
 		return margin
-	for row in _stacked_rows():
+	var finals := _final_rows()
+	if finals.is_empty():
+		var unchanged := Label.new()
+		unchanged.text = "No change."
+		box.add_child(unchanged)
+		return margin
+	for row in finals:
 		box.add_child(_modifier_row(row))
 	return margin
 
 
-## Same stat, element, direction, and level count as one stack.
-func _stacked_rows() -> Array[Dictionary]:
+## One row per element attack, then defense, then speed. Each number is the
+## product the battle actually uses, so +10% and +10% show as +21%.
+func _final_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
-	var index := {}
-	for modifier in _terrain.modifiers:
-		var stat := int(modifier.get("stat", TerrainDefinition.Stat.OTHER))
-		var delta := float(modifier.get("delta", 0.0))
-		var element := int(modifier.get("element", -1))
-		if stat != TerrainDefinition.Stat.ATTACK:
-			element = -1
-		var up := delta >= 0.0
-		var levels := _arrow_count(delta)
-		var key := "%d|%d|%s|%d" % [stat, element, up, levels]
-		if index.has(key):
-			var at := int(index[key])
-			rows[at]["count"] = int(rows[at]["count"]) + 1
-		else:
-			index[key] = rows.size()
-			rows.append({
-				"stat": stat,
-				"element": element,
-				"up": up,
-				"levels": levels,
-				"count": 1,
-			})
-	rows.sort_custom(_row_before)
+	if _terrain == null:
+		return rows
+	for element in range(Elements.Element.UNIVERSAL, Elements.Element.size()):
+		_append_final(rows, TerrainDefinition.Stat.ATTACK, element, _terrain.attack_multiplier_for(element))
+	_append_final(rows, TerrainDefinition.Stat.DEFENCE, -1, _terrain.defence_multiplier_for())
+	_append_final(rows, TerrainDefinition.Stat.SPEED, -1, _terrain.speed_multiplier_for())
 	return rows
 
 
-static func _row_before(a: Dictionary, b: Dictionary) -> bool:
-	var stat_a := int(a["stat"])
-	var stat_b := int(b["stat"])
-	if stat_a != stat_b:
-		return stat_a < stat_b
-	var el_a := int(a["element"])
-	var el_b := int(b["element"])
-	if el_a != el_b:
-		return el_a < el_b
-	var up_a := bool(a["up"])
-	if up_a != bool(b["up"]):
-		return up_a
-	return int(a["levels"]) > int(b["levels"])
+func _append_final(rows: Array[Dictionary], stat: int, element: int, multiplier: float) -> void:
+	var percent := roundi((multiplier - 1.0) * 100.0)
+	if percent == 0:
+		return
+	rows.append({
+		"stat": stat,
+		"element": element,
+		"up": percent > 0,
+		"levels": _arrow_count(float(percent) / 100.0),
+		"percent": absi(percent),
+	})
 
 
 func _modifier_row(row: Dictionary) -> Control:
@@ -143,7 +131,7 @@ func _modifier_row(row: Dictionary) -> Control:
 	var element := int(row["element"])
 	var up := bool(row["up"])
 	var levels := int(row["levels"])
-	var count := int(row["count"])
+	var percent := int(row["percent"])
 	var attack := stat == TerrainDefinition.Stat.ATTACK and element > Elements.Element.NONE and Elements.is_valid(element)
 
 	var panel := PanelContainer.new()
@@ -187,7 +175,9 @@ func _modifier_row(row: Dictionary) -> Control:
 	arrows.texture = marks
 	line.add_child(arrows)
 
-	line.add_child(_chip_label(str(count), Color.WHITE))
+	var signed := "+%d" % percent if up else "-%d" % percent
+	var num_color := Color(0.78, 1.0, 0.78) if up else Color(1.0, 0.78, 0.74)
+	line.add_child(_chip_label(signed, num_color))
 	return panel
 
 
