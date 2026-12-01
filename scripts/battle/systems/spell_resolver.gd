@@ -29,14 +29,18 @@ static func resolve_spell(q: QueuedSpell, state: BattleState, log: Array[String]
 	else:
 		targets.append(state.enemies[state.target_index])
 
+	if targets.is_empty():
+		return 0
+	# Heal and buff once per spell. An all-enemy spell must not repeat them per target.
+	_apply_caster_tiles(q.special_tiles, state.player, log)
 	var total := 0
 	for t in targets:
-		apply_special_tiles(q.special_tiles, state.player, t, log)
+		_apply_target_tiles(q.special_tiles, t, log)
 		total += cast(q.definition, state.player, t, state, log)
 	return total
 
-static func apply_special_tiles(tiles: Array[int], caster: CombatantState,
-		target: CombatantState, _log: Array[String]) -> void:
+static func _apply_caster_tiles(tiles: Array[int], caster: CombatantState,
+		_log: Array[String]) -> void:
 	for tile in tiles:
 		if CastingBoardModel.is_heal(tile):
 			var amount := ceili(caster.max_hp * BattleConfig.SPECIAL_TILE_HEAL_FRACTION)
@@ -46,11 +50,28 @@ static func apply_special_tiles(tiles: Array[int], caster: CombatantState,
 			var stat: int = CastingBoardModel.special_stat(tile)
 			caster.apply_stat_tile(stat, true)
 			_log.append("Buff tile increased player's %s for 3 turns." % _stat_name(stat))
-		elif CastingBoardModel.is_debuff(tile):
+
+static func _apply_target_tiles(tiles: Array[int], target: CombatantState,
+		_log: Array[String]) -> void:
+	for tile in tiles:
+		if CastingBoardModel.is_debuff(tile):
 			var stat: int = CastingBoardModel.special_stat(tile)
 			target.apply_stat_tile(stat, false)
 			_log.append("Debuff tile reduced %s's %s for 3 turns." % [
 				target.display_name, _stat_name(stat)])
+
+## Preview helper: heal and buff the caster once, and debuff this one target.
+static func apply_special_tiles(tiles: Array[int], caster: CombatantState,
+		target: CombatantState, _log: Array[String]) -> void:
+	_apply_caster_tiles(tiles, caster, _log)
+	_apply_target_tiles(tiles, target, _log)
+
+static func damage_base_of(d: SpellDefinition) -> int:
+	var elem := d.primary_element()
+	if d.base_damage <= 0 and d.target_kind != SpellDefinition.TargetKind.SELF \
+			and elem != E.NONE and elem != E.UNIVERSAL:
+		return BattleConfig.ELEMENTAL_CHIP_BASE
+	return d.base_damage
 
 static func _stat_name(stat: int) -> String:
 	return ["ATK", "DEF", "SPD"][stat]
@@ -74,7 +95,10 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 		state: BattleState, _log: Array[String]) -> int:
 	var target := caster if d.target_kind == SpellDefinition.TargetKind.SELF else chosen
 	var elem := d.primary_element()
-	var damaging := d.base_damage > 0
+	# A zero-base spell aimed at an enemy still deals a chip of its element, so
+	# weakness, strength, and Break are not skipped for that element.
+	var damage_base := damage_base_of(d)
+	var damaging := damage_base > 0
 	var bonus := 0
 	var conductive_hit := false
 	var notes: Array[String] = []
@@ -120,7 +144,7 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 				else:
 					notes.append("Smite fizzled (needs %d Shield)" % fx.amount)
 
-	var final := DamageCalculator.finalize(d.base_damage, caster, target, elem,
+	var final := DamageCalculator.finalize(float(damage_base), caster, target, elem,
 		d.other_multiplier, state.terrain, bonus)
 	var dealt := 0
 	if final > 0:
@@ -130,7 +154,7 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 
 	if conductive_hit:
 		for adj in state.adjacent_to(target):
-			var splash_raw := d.base_damage * BattleConfig.CONDUCTIVE_SPLASH_RATIO
+			var splash_raw := float(damage_base) * BattleConfig.CONDUCTIVE_SPLASH_RATIO
 			var splash_bonus := bonus * BattleConfig.CONDUCTIVE_SPLASH_RATIO
 			var splash := DamageCalculator.finalize(splash_raw, caster, adj,
 				E.LIGHTNING, d.other_multiplier, state.terrain, splash_bonus)
@@ -170,7 +194,7 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 
 	var on := "itself" if target == caster else target.display_name
 	_log.append("%s casts %s on %s: %d dmg (base %d, bonus +%d)%s" % [
-		caster.display_name, d.display_name, on, dealt, d.base_damage, bonus,
+		caster.display_name, d.display_name, on, dealt, damage_base, bonus,
 		(" | " + ", ".join(notes)) if not notes.is_empty() else ""])
 	_log.append_array(side)
 	return dealt

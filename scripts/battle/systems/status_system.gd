@@ -12,10 +12,12 @@ static func describe(c: CombatantState) -> String:
 			continue
 		parts.append("%s %d" % [StatusTypes.status_name(s), c.statuses[s]])
 	for stat in 3:
-		if c.stat_buff_turns[stat] > 0:
-			parts.append("Buff %s (%d)" % [_stat_name(stat), c.stat_buff_turns[stat]])
-		if c.stat_debuff_turns[stat] > 0:
-			parts.append("Debuff %s (%d)" % [_stat_name(stat), c.stat_debuff_turns[stat]])
+		if c.stat_stack_count(stat, true) > 0:
+			parts.append("Buff %s x%d (%s)" % [_stat_name(stat), c.stat_stack_count(stat, true),
+				_turn_list(c.stat_stack_turns(stat, true))])
+		if c.stat_stack_count(stat, false) > 0:
+			parts.append("Debuff %s x%d (%s)" % [_stat_name(stat), c.stat_stack_count(stat, false),
+				_turn_list(c.stat_stack_turns(stat, false))])
 	var ailment_text := AilmentSystem.describe(c)
 	if not ailment_text.is_empty():
 		parts.append(ailment_text)
@@ -23,6 +25,12 @@ static func describe(c: CombatantState) -> String:
 
 static func _stat_name(stat: int) -> String:
 	return ["ATK", "DEF", "SPD"][stat]
+
+static func _turn_list(turns: Array) -> String:
+	var parts: Array[String] = []
+	for t in turns:
+		parts.append("%dt" % int(t))
+	return ", ".join(parts)
 
 # Damage that may bypass shield (DoTs, Detonate, Corruption). Returns HP/shield lost.
 static func deal_direct(target: CombatantState, amount: int) -> int:

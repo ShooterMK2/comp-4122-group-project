@@ -12,12 +12,14 @@ const PLAYER_BASE_ATTACK := 5
 const PLAYER_BASE_DEFENCE := 3
 const PLAYER_BASE_SPEED := 4.0
 
-const ENEMY_HP_L1 := 50.0
-const ENEMY_HP_L20 := 220.0
-const ENEMY_ATK_L1 := 3.0
-const ENEMY_ATK_L20 := 28.0
+# Flat enough that a 2-pack dies in a few medium hits. Defence no longer
+# eats the whole P(L) gain between Woods and Volcano.
+const ENEMY_HP_L1 := 42.0
+const ENEMY_HP_L20 := 90.0
+const ENEMY_ATK_L1 := 8.0
+const ENEMY_ATK_L20 := 18.0
 const ENEMY_DEF_L1 := 1.0
-const ENEMY_DEF_L20 := 14.0
+const ENEMY_DEF_L20 := 6.0
 const ENEMY_SPD_L1 := 2.0
 const ENEMY_SPD_L20 := 6.0
 

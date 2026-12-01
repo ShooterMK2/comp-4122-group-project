@@ -24,9 +24,7 @@ static func _apply_multipliers(base: float, attacker: CombatantState,
 	var elemental_multiplier := elemental_multiplier_of(defender, element)
 	var random_multiplier := randf_range(
 		BattleConfig.DAMAGE_RANDOM_MIN, BattleConfig.DAMAGE_RANDOM_MAX)
-	var broken_multiplier := 1.0
-	if defender != null and defender.is_broken():
-		broken_multiplier += BattleConfig.BREAK_DAMAGE_BONUS
+	var broken_multiplier := broken_multiplier_of(defender)
 	var weaken_multiplier := attacker.outgoing_ailment_multiplier()
 	var overlevel_multiplier := overlevel_multiplier_of(attacker, defender)
 	var taken_multiplier := 1.0
@@ -135,6 +133,11 @@ static func explain_spell(raw: float, attacker: CombatantState,
 		"random": expected_random,
 		"expected": expected,
 	}
+
+static func broken_multiplier_of(defender: CombatantState) -> float:
+	if defender != null and defender.is_broken():
+		return 1.0 + BattleConfig.BREAK_DAMAGE_BONUS
+	return 1.0
 
 static func defence_multiplier_of(attacker: CombatantState, defender: CombatantState,
 		element: int = Elements.Element.NONE, terrain: TerrainDefinition = null) -> float:

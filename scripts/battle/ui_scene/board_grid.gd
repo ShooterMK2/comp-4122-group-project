@@ -126,7 +126,7 @@ func _set_star(cell: BoardCell, on: bool) -> void:
 		star.name = "StrongStar"
 		star.text = "★"
 		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		star.z_index = 5
+		star.z_index = 30
 		star.add_theme_font_size_override("font_size", 14)
 		star.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
 		star.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -155,11 +155,11 @@ func refresh() -> void:
 				else CastingBoardModel.EMPTY
 			cell.set_special_overlay(overlay_tile)
 			cell.modulate = Color(0.55, 0.55, 0.55) if dimmed.has(p) else Color.WHITE
-			if board.is_locked(p):
-				cell.set_tint(Color(0.55, 0.2, 0.2, 1.0))
-				cell.tooltip_text = "Locked: cannot place or match"
-			else:
+			cell.set_locked(board.is_locked(p))
+			if not board.is_locked(p):
 				cell.tooltip_text = _special_tooltip(special) if special != CastingBoardModel.EMPTY else ""
+			else:
+				cell.tooltip_text = ""
 			_set_star(cell, p == star_cell)
 			if p == star_cell:
 				cell.tooltip_text = star_tip

@@ -3,7 +3,7 @@ extends PanelContainer
 # Bottom half. Two periods. Shows/hides parts and reports input. Holds no game rules.
 # There is no Reset button: the board can only be recovered through a deadlock choice.
 
-enum Phase { CHANTING, CASTING }
+enum Phase { CHANTING, CASTING, ENEMY }
 
 signal cast_pressed
 signal end_turn_pressed
@@ -23,11 +23,17 @@ func _ready() -> void:
 func set_phase(p: Phase) -> void:
 	phase = p
 	var chanting := p == Phase.CHANTING
+	var casting := p == Phase.CASTING
 	%FragmentColumn.visible = chanting
 	%BoardFrame.visible = chanting
 	%CastButton.visible = chanting
-	%CastSidebar.visible = not chanting
-	%PhaseLabel.text = "CHANTING" if chanting else "CASTING"
+	%CastSidebar.visible = casting
+	if chanting:
+		%PhaseLabel.text = "CHANTING"
+	elif casting:
+		%PhaseLabel.text = "CASTING"
+	else:
+		%PhaseLabel.text = "ENEMY TURN"
 
 func set_hint(text: String) -> void:
 	%HintLabel.text = text

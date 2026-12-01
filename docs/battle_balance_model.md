@@ -57,9 +57,9 @@ Player spells still apply terrain, ultimate, element-spell mults, then the share
 
 Enemy baseline (before kind bias × spawn jitter × pack ATK scale):
 
-- HP: \(50 + 170 \cdot u(L)^{1.1}\)
-- ATK: \(3 + 25 \cdot u(L)^{1.1}\)
-- DEF: \(1 + 13 \cdot u(L)^{1.1}\)
+- HP: \(42 + 48 \cdot u(L)^{1.1}\)
+- ATK: \(8 + 10 \cdot u(L)^{1.1}\)
+- DEF: \(1 + 5 \cdot u(L)^{1.1}\)
 - SPD: \(2 + 4 \cdot u(L)^{1.1}\)
 
 where \(u(L) = (L-1)/19\) for the Zone 1 calibration span (continues for \(L>20\)).

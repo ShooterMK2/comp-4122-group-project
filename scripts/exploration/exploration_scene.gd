@@ -486,6 +486,11 @@ func draw_connections() -> void:
 			line.default_color = Color(0.971, 0.82, 0.727, 0.8)
 			line_layer.add_child(line)
 
+func _grant_node_milestone_xp() -> void:
+	RunState.grant_milestone_xp()
+	_show_notification("+%d XP" % RunConfig.MILESTONE_NODE_XP, Color.CYAN)
+
+
 func _mark_node_as_cleared() -> void:
 	if RunState.pending_node_to_clear == "":
 		return
@@ -717,6 +722,7 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 			var terrain = get_terrain(layer_idx)
 			if terrain == "Snow" or terrain == "Desert":
 				await _handle_artifact()
+			_grant_node_milestone_xp()
 			_mark_node_as_cleared()
 			if RunState.has_pending_level_ups():
 				_present_next_level_up()
@@ -726,6 +732,7 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 			RunState.pending_node_to_clear = "%d_%d" % [layer_idx, node_idx]
 			_trade_scene.show_trade()
 			await _trade_scene.closed
+			_grant_node_milestone_xp()
 			_mark_node_as_cleared()
 			if RunState.has_pending_level_ups():
 				_present_next_level_up()

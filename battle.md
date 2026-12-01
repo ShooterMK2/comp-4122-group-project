@@ -1,7 +1,6 @@
 # Current Battle Mechanics
 
-This is a reference for mechanics that currently function in
-the playable Godot battle prototype. It describes the implementation, not planned features.
+This describes the live fight (`scripts/battle/new/`, `level_battle.tscn`), not the older `battle_template_controller.gd` and not planned features. Tunables live in `scripts/battle/data/battle_config.gd`. Level curves and \(P(L)\) live in `scripts/run/battle_balance.gd` and `docs/battle_balance_model.md`.
 
 ## 1. Battle overview
 
@@ -9,39 +8,34 @@ the playable Godot battle prototype. It describes the implementation, not planne
 |---|---|
 | Battle structure | Rounds; every living combatant acts once per round |
 | Turn order | Highest effective Speed first |
-| Speed ties | Player first, then lower enemy slot |
-| Reordering | Remaining actors are re-sorted after every spell/action |
+| Speed ties | Lower actor id first: player, then enemy slot 0, 1, … |
+| Reordering | Combatants who have not acted yet are re-sorted after every spell and every action. The actor currently taking a turn stays first |
 | Victory | All enemies reach 0 HP |
 | Defeat | Player reaches 0 HP |
-| Minor encounters | 2–3 from primary-terrain pool (`MinorEnemyLibrary`); kind repeats allowed |
-| Elite map (`8_0` / event) | **The Noble Knight** + Soldiers I–III (Desert band Lv 12–16); +40 gold on win |
-| Boss map (`12_0`) | **The Inferno Being** alone (Volcano band Lv 16–20); +100 gold on win |
-| Karma fight | 2–3 **Human Bandit** at current primary terrain level band |
-| Player defaults | 100 HP, 5 ATK, 3 DEF, 4 SPD |
-| Level-up | Guaranteed MAX HP + 2 distinct random ATK/DEF/SPD, then 1-of-3 non-stat offer |
-| Enemy stats | Level curve × per-kind bias (HP/ATK/DEF/SPD) × spawn jitter ×0.95–1.05 (≤~10% apart) |
-| Zone clear | Win final Boss node → battle XP + zone bonus + Zone Cleared screen |
-| Player actions | Board **spells** via `SpellResolver` |
-| Enemy actions | Authored **skills** via `SkillResolver` (no casting board) |
+| Minor encounters | 2 enemies (55%) or 3 (45%) from the primary-terrain pool. Repeats allowed. Level is one roll for the whole pack |
+| Elite (`8_0` / event) | The Noble Knight + Soldiers I–III. Desert band, levels 12–16. +40 gold on win |
+| Boss (`12_0`) | The Inferno Being alone. Volcano band, levels 16–20. +100 gold on win |
+| Karma fight | 2–3 Human Bandits at the current primary terrain's level band |
+| Player into the fight | `RunState.snapshot()`: gear, level bonuses, pending consumables, carried run HP. Unmodified bases are 100 HP, 5 ATK, 3 DEF, 4 SPD |
+| Enemy stats | Level curve × kind bias × spawn jitter 0.95–1.05. Attack is also × \(\sqrt{2 / N}\) for pack size \(N\) |
+| Player actions | Board spells via `SpellResolver`, one at a time during Casting |
+| Enemy actions | Authored skills via `SkillResolver`. Enemies do not use the board |
+
+Level bands: None 1–4, Snow 4–8, Forest 8–12, Desert 12–16, Volcano 16–20.
 
 ### Effective Speed
 
-For each combatant:
-
 ```text
-Temporary Speed =
-    ceil(Base Speed × temporary Speed multiplier)
+Temporary Speed = ceil(Base Speed × temporary Speed multiplier)
 
 Effective Speed =
     Temporary Speed
     × max(1 - Chill stacks × 0.25, 0.50)
-    × Slow multiplier (0.70 if Slow ailment is active, else 1.00)
+    × (0.70 if Slow is active, else 1.00)
     × terrain Speed multiplier
 ```
 
-The Chill term applies only when the combatant has Chill. Slow is an enemy
-ailment (duration-only). A Speed buff or debuff changes the order immediately
-when the order is refreshed.
+Chill at 0 stacks does not change Speed. The terrain Speed term is 1.00 for enemies. Temporary Speed multipliers come from the shared ATK/DEF/SPD buff timers in section 8.
 
 ## 2. Round and turn flow
 
@@ -51,463 +45,542 @@ Start round
   -> take the next actor's turn
   -> resolve that actor's actions and end-of-turn effects
   -> remove the actor from the pending list
-  -> re-sort remaining actors
+  -> re-sort the actors who have not acted
   -> repeat until the list is empty
   -> start the next round
 ```
 
-### Player-turn sequence
+`CONFIRM_ENEMY_ACTIONS` is false. After the player's turn, each enemy acts on its own. The skill name is shown, the action resolves, and the plaque stays up for 2.8 seconds. There is no Continue prompt.
 
-1. Age special board tiles; a special tile expires after two player-turn
-   advances if it has not been used.
-2. Reduce temporary ATK/DEF/SPD tile-effect durations by one.
-3. If **Shock** ailment is active: **40%** chance to skip the whole action
-   (still run end-of-turn effects), then continue the round.
-4. Draw a hand of **4 fragments**, reduced by any Overload debt.
-5. Place and rotate fragments on the **10 × 10** board.
-6. Match spell patterns and add matches to the spell queue.
-7. Continue placing fragments or reorder the queue.
-8. Press **Cast** to resolve queued spells, then one basic board attack if
-   occupied tiles remain.
-9. Apply end-of-turn Burn, Decay, Chill, then enemy-ailment ticks (Poison,
-   Scorch, then ailment duration countdown).
-10. Finish the player's action and continue the round.
+### Player turn
 
-## 3. Fragments, board, and spell matching
+The turn has two phases. **Chanting** places fragments and builds a plan. **Cast** commits that plan and switches to **Casting**, where each queued spell is aimed separately. **End Turn** is what fires the basic attack and finishes the turn.
+
+1. Clear the ultimate flag and set the player's damage-output multiplier back to the gear base (`base_damage_output_multiplier`).
+2. Age special tiles. A tile is removed when this advance raises its age to 5.
+3. Tick the player's ATK/DEF/SPD stacks. Each stack loses 1 turn and is removed at 0. Enemy stacks wait for that enemy's own turn.
+4. If Shock is active, roll 20%. On a skip, the turn ends here: no draw, no new special tiles, and end-of-turn effects still run.
+5. Otherwise draw `max(1, 4 - Overload debt)` fragments, then clear the debt.
+6. If no fragment has been placed, the queue is empty, the hand is not empty, and no hand fragment fits the board in any rotation, open the deadlock choice (section 11) and stop.
+7. **Chanting.** Place and rotate fragments. The board shows the auto plan. Press **Cast** to commit it.
+8. **Casting.** Drag each queued spell onto a target, or select a card and double-click it. Each drop resolves that spell immediately. Spells still in the queue when you press **End Turn** are discarded and do not resolve.
+9. **End Turn** deals one basic attack from tiles still on the board, logs the turn total, then runs end-of-turn effects.
+10. End of the player's turn: Burn, Decay, Chill loss, then Poison, Scorch, and ailment-duration ticks.
+11. Unspent hand fragments are discarded. The fragment deck reshuffles the discard pile when the draw pile is empty.
+
+Weaken, Slow, Expose, Poison, and Scorch on the player still apply on a turn that is not skipped.
+
+### Enemy turn
+
+1. Tick that enemy's ATK/DEF/SPD stacks before the action. Each stack loses 1 turn and is removed at 0.
+2. **Broken** — skip the action and spend 1 Break. No Corruption trigger.
+3. Else **Frozen** — skip the action and spend 1 Freeze. No Corruption trigger.
+4. Else **Shock** — 20% chance to skip the action. No Corruption trigger.
+5. Else, if the enemy has Corruption, deal it and spend 1 stack, then resolve the chosen skill if the enemy is still alive.
+6. If the action was skipped and this unit has a scripted behavior, its AI clock still advances.
+7. End-of-turn Burn, Decay, Chill, Poison, Scorch, and ailment ticks.
+8. If Corruption triggered, the player heals.
+
+## 3. Fragments, board, and matching
 
 | Rule | Behaviour |
 |---|---|
-| Placement | A fragment must be fully inside the board; locked cells block place |
-| Collision | A fragment cannot overlap an occupied cell |
-| Rotation | Clockwise with `R` or right-click |
-| Matching | Tests possible anchors and rotations; locked cells are skipped |
-| Universal tile | Can satisfy elemental requirements under the matcher rules |
-| Matched cells | Removed from the board and added to the spell queue |
-| Board locks | Boss ult locks 2 cells; unlocks when the boss becomes Broken |
-| Unmatched cells | Remain on the board between casts/turns |
-| Queue order | Can be changed before casting |
+| Board | 10 × 10 |
+| Placement | Every cell of the fragment must be in bounds, empty, and unlocked |
+| Rotation | Clockwise with `R` or right-click on the fragment |
+| Locked cells | Block placement and are skipped by the matcher. Tiles on a locked cell do not count toward the basic attack. Boss ult locks 2 cells. Locks clear when that boss becomes Broken |
+| Universal | Fills missing element counts. One Universal covers one missing required tile |
+| Patterns | Every spell is tested at all 4 rotations |
+| Auto plan | Non-overlapping matches. Rank is projected damage, then more cells, then higher base, then earlier in the deck |
+| Disable | Right-click a highlighted auto match to reject it. Right-click again to restore it |
+| Manual lock | Draw a shape and double-click. Tab or the mouse wheel cycles spells that fit that shape |
+| Commit | **Cast** locks manual groups first, then the auto plan. Matched cells, including their special tiles, leave the board and enter the queue |
+| Unmatched cells | Stay on the board across turns |
+| Empty hand | Not a deadlock |
 
-### Current spell library
+Overload triggers when the match is committed, not when the spell later hits. See section 10.
 
-Each element has 3 patterns, using 3, 5, or 8 cells:
+### Spell library
 
-| Element | 3-cell spell | 5-cell spell | 8-cell spell |
-|---|---|---|---|
-| Fire | Ember | Blazing Nova | Hellfire |
-| Ice | Chill Touch | Frost Nova | Absolute Zero |
-| Earth | Stone Crash | Smite | Tectonic Break |
-| Wind | Gust | Crosswind | Tempest |
-| Lightning | Spark | Chain Bolt | Thunderhead |
-| Dark | Wither | Plague | Eclipse |
+`DemoSpellLibrary.build()` is 54 spells, 9 per element. The player owns all of them. The starter deck is the 30 ids in `starter_ids()`.
 
-The spell's base damage is its matched pattern size (`3`, `5`, or `8`).
-When multiple valid matches exist, the player selects which spell and board
-position to consume from a match menu. The menu is shown again after each
-selection while another match remains.
-
-### Cast sequence
-
-When **Cast** is pressed:
+Damage role is the authored **base**, not the pattern's cell count:
 
 ```text
-Queued spell 1 -> queued spell 2 -> ... -> queued spell N
-                                      -> basic attack, if board tiles > 0
+C = base / 5
 ```
 
-Each step selects a living enemy, except self-targeting spells. The last
-target is remembered. The targeting prompt is skipped when only one enemy is
-alive. Casting can be cancelled only before the first step resolves.
+A base of 5 is one medium hit (\(C = 1\)). Charge still uses the pattern's cell count, not this base (section 7).
 
-## 4. Damage and defence
+An enemy-targeted spell whose authored base is 0 still deals a chip of base `1` (`C = 0.20`). That chip uses the spell's element, so weakness, strength, and Break apply for every element. Self spells stay at 0 and do not hit an enemy. `other_multiplier` stays `1.00`.
 
-Player board spells and enemy Attack skills use **different** outgoing
-formulas. Both apply the same receive path for normal hits (`take_damage`).
+Shapes are the row strings in `demo_spell_library.gd`. `F I E W L D` are required tiles of that element, `B` is Earth, `o` and `*` are fuel cells with no element requirement.
 
-### Player spell damage formula
+| Spell | Base | Effect | Target |
+|---|---:|---|---|
+| **Fire** | | | |
+| Flicker | 4 | Burn 1 | enemy |
+| Flame Lash | 0 | Burn 3 | enemy |
+| Torch | 5 | Burn 1 | enemy |
+| Brazier | 0 | Burn 4 | enemy |
+| Fireball | 14 | Burn 2 | enemy |
+| Firewall | 6 | Burn 6 | enemy |
+| Backdraft | 0 | Detonate, 6 per Burn consumed | enemy |
+| Phoenix Pyre | 20 | Burn 7, Self Burn 3 | enemy |
+| Supernova | 0 | Detonate 12 per Burn, Self Burn 5 | enemy |
+| **Ice** | | | |
+| Hoarfrost | 2 | Chill 1 | enemy |
+| Icicle | 5 | Chill 1 | enemy |
+| Frost Ward | 0 | Shield 6, Chill 1 | enemy |
+| Cold Snap | 0 | Chill 2 | enemy |
+| Ice Lance | 8 | Chill 2 | enemy |
+| Blizzard | 3 | Chill 3 | enemy |
+| Glacial Dome | 0 | Shield 14, Chill 1 | enemy |
+| Absolute Zero | 6 | Chill 6 | enemy |
+| Frozen Citadel | 0 | Shield 20, Chill 3 | enemy |
+| **Earth** | | | |
+| Pebble | 0 | Shield 4 | self |
+| Rampart | 0 | Shield 8 | self |
+| Pillar | 4 | Shield 2, Smite spend 4 at 2 per point | enemy |
+| Scree | 3 | Shield 3, Smite spend 5 at 2 per point | enemy |
+| Bulwark | 0 | Shield 16, Smite spend 8 at 2 per point | enemy |
+| Avalanche | 8 | Shield 4, Smite spend 8 at 3 per point | enemy |
+| Obelisk | 6 | Shield 6, Smite spend 10 at 2 per point | enemy |
+| Mountain | 0 | Shield 35, Smite spend 20 at 3 per point | enemy |
+| Colossus | 10 | Shield 12, Smite spend 24 at 4 per point | enemy |
+| **Wind** | | | |
+| Breeze | 2 | Tailwind 1 | enemy |
+| Gust | 3 | Tailwind 1 | enemy |
+| Whirl | 5 | Tailwind 1 | enemy |
+| Draft | 0 | none | enemy |
+| Eddy | 0 | none | enemy |
+| Squall | 6 | Tailwind 2 | enemy |
+| Twister | 8 | Tailwind 2 | enemy |
+| Jetstream | 0 | none | enemy |
+| Eye of the Storm | 12 | Tailwind 5 | enemy |
+| **Lightning** | | | |
+| Spark | 3 | Conductive 1 | enemy |
+| Static | 0 | Conductive 2 | enemy |
+| Jolt | 4 | none | enemy |
+| Surge | 2 | Overload: draw 1 now, −1 next turn | enemy |
+| Chain Lightning | 8 | Conductive 1 | enemy |
+| Thunderclap | 12 | Overload: draw 2 now, −2 next turn | enemy |
+| Static Field | 0 | Conductive 2 | all living enemies |
+| Thunderhead | 20 | Conductive 3, Overload draw 3 / −3 | all living enemies |
+| Judgment Bolt | 30 | Overload: draw 3 now, −4 next turn | enemy |
+| **Dark** | | | |
+| Gloom | 2 | Decay 2 | enemy |
+| Wither | 0 | Decay 3 | enemy |
+| Leech | 1 | Decay 1, heal 3 | enemy |
+| Shadow Claw | 4 | Decay 1 | enemy |
+| Blight | 3 | Decay 4 | enemy |
+| Hollow Maw | 6 | Decay 2, heal 6 | enemy |
+| Waning Crescent | 3 | Decay 2 | enemy |
+| Eclipse | 8 | Decay 8 | enemy |
+| Abyssal Maw | 10 | Decay 5, heal 12 | enemy |
 
-The damage model separates the spell's base damage from effect bonuses:
+Shield amounts and heals on these spells are flat. They are not scaled by \(P(L)\). Detonate and Smite per-point numbers are L1 anchors and are scaled (section 5).
 
-- The spell base damage uses the full multiplicative formula.
-- Tailwind, Shatter, Conductive, Detonate, and Smite bonuses are added as
-  flat damage after the scaled base result.
-- Weakness and Broken multipliers can combine with the other direct-damage
-  modifiers. Broken affects every damage source, including direct status
-  damage. Damage is intentionally uncapped for now; a final cap may be added
-  later.
+Heal and buff tiles apply once per spell. A debuff tile applies once per target, so an all-enemy spell can debuff each living enemy without healing or buffing more than once.
+
+### Cast order for one spell
 
 ```text
-Effective Spell ATK = max(1, ATK) × 0.40
+special tiles on this target
+  -> Tailwind, Shatter, Conductive bonuses
+  -> Detonate and Smite bonuses
+  -> damage
+  -> Conductive splash
+  -> apply Burn, Chill, Fortify, Tailwind, Decay, Conductive, Heal, Self Burn
+```
 
-Scaled base =
-  spell base damage × Effective Spell ATK
-  × ATK multiplier
-  × terrain element ATK multiplier
-  × ultimate damage multiplier
+## 4. Damage
 
-Defence multiplier =
-  100 / (100 + effective DEF × 100 / effective ATK)
+Player spells, the basic attack, and enemy Attack skills share \(P(L)\) and the defence curve. They do not share the rest of the multiplier list.
 
-Final damage =
-  ceil(max(0,
-    (
-      Scaled base
-      × Other multiplier
-      × Defence multiplier
-      × Elemental multiplier
-      × random multiplier
+```text
+P(L) = 10 × ((L + 10) / 11) ^ 1.1
+
+core = C × P(L_attacker) × max(1, ATK) / ATK_ref(L_attacker)
+```
+
+`ATK_ref` is the on-level attack curve for that side (player curve or enemy curve), before gear and kind bias. DoT anchors scale as `ceil(anchor_L1 × P(L) / P(1))`. Scorch does not.
+
+### Player spell
+
+```text
+scaled = core
+       × ATK multiplier
+       × terrain element ATK multiplier
+       × damage-output multiplier
+       × (1 + element-spell bonus for this element)
+
+final = ceil(max(0,
+    (scaled
+      × other multiplier          # 1.00 on current spells
+      × defence multiplier
+      × elemental multiplier
+      × random[0.90 .. 1.15]
       × Weaken multiplier
-      + flat effect bonus
-    )
+      × overlevel multiplier
+      × damage-taken multiplier
+      + flat bonus)
     × Broken multiplier))
 ```
 
-Where:
+Then `take_damage` (Expose, then Shield).
 
-- `effective ATK = max(1, ATK × ATK multiplier)`.
-- `effective DEF = max(0, DEF × DEF multiplier)`, additionally multiplied by
-  the terrain DEF modifier for the spell element.
-- Broken multiplies every damage source by `2.45`, including direct spells,
-  basic attacks, Conductive splash, Burn, Decay, Detonate, and Corruption.
-- `Broken multiplier` is `2.45` while Broken, otherwise `1.00`. It is applied
-  after flat bonuses so all damage sources receive the same Broken increase.
-- `random multiplier` is uniformly selected from `0.90` to `1.15`.
-- `Weaken multiplier` is `0.70` if the attacker has the Weaken ailment,
-  otherwise `1.00`.
-- The default `Other multiplier` is `1.00`. Defined tier values are Low
-  `0.20`, Medium `0.45`, and High `0.90`.
+- Terrain ATK applies only when the player is the attacker, and only for the spell's element. The basic attack uses element `NONE`, so it uses the neutral-element terrain ATK factor.
+- The element-spell bonus comes from pending consumables (`element_spell_damage_mult`).
+- The damage-output multiplier is where Powerful Charge is applied. Each player turn starts by copying `base_damage_output_multiplier` back, so a gear damage-dealt bonus stays.
+- Flat bonus is Tailwind + Shatter + Conductive + Detonate + Smite, already scaled by \(P(L)\), added after the multiplied core and before Broken.
+- Broken is `2.45` while the defender is Broken, otherwise `1.00`.
 
-### Player basic board attack
+### Defence multiplier
+
+Used by player spells, the basic attack, and enemy Attack skills.
 
 ```text
-Base = board tiles × 0.25 × effective ATK
-       × terrain neutral-element ATK multiplier
-       × ultimate damage multiplier
-Final damage = ceil(Base × defence × elemental × random × Weaken
-                    × Broken multiplier)
+effective ATK = max(1, ATK × ATK multiplier)
+effective DEF = max(0, DEF × DEF multiplier)
+                × terrain DEF multiplier     # only when the defender is the player
+
+defence multiplier = 100 / (100 + effective DEF × 100 / effective ATK)
 ```
 
-The basic attack uses element `NONE`, so it normally receives the default
-elemental multiplier of `1.00`.
-
-### Enemy Attack skill damage
-
-Enemy Attack skills do **not** use spell base × 0.40, terrain, elemental
-table, Ultimate, Broken, or flat spell bonuses. Tier powers:
-
-| Tier | Power |
-|---|---:|
-| Very Light | 1 |
-| Light | 2 |
-| Medium | 4 |
-| Heavy | 7 |
-| Very Heavy | 10 |
-
-```text
-damage = ceil(
-  tier_power
-  × max(1, ATK)
-  × ATK multiplier
-  × Weaken multiplier
-  × Defence multiplier   # same curve as player spells vs the target
-  × random[0.90 .. 1.15]
-)
-```
-
-Then `take_damage` (Expose + Shield). Example: Human Bandit **Bandit Slash**
-(Medium, ATK 5, no mods) is `ceil(4 × 5 × …)` before DEF/random/Shield.
-
-### Direct status / DoT damage
-
-```text
-Final =
-  ceil(max(0, base × Broken? × Expose?))
-```
-
-Uses `StatusSystem.deal_direct`. With `DOT_IGNORES_SHIELD = true`, DoTs
-bypass Shield. Applies to Burn, Decay, Detonate, Corruption, and Poison.
-
-### Elemental multipliers (player spells only)
+### Elemental multiplier (player spells and splash only)
 
 | Target relationship | Multiplier |
 |---|---:|
-| Target weakness (Countered) | 1.75× |
-| Target strength (Countering) | 0.65× |
-| No weakness/strength match | 1.00× |
+| Element is in the target's weaknesses | 1.75 |
+| Else element is in the target's strengths | 0.65 |
+| Otherwise, or element is NONE | 1.00 |
+
+Weakness is tested first. Enemy Attack skills pass element `NONE`, so they always get 1.00 here.
+
+### Overlevel
+
+Gap is `max(0, strongest enemy level − player level)`. At gap 0 the multiplier is 1.00. \(t = (gap / 18)^2\), clamped so the result stays inside the endpoints below. Gap 18 and above uses the harsh endpoint.
+
+| Side | At gap 18 |
+|---|---:|
+| Player damage dealt | 0.45 |
+| Damage the player takes from enemies | 1.85 |
+
+### Basic board attack
+
+Resolved only when **End Turn** is pressed, against the current target, from occupied tiles that are not locked.
+
+```text
+C = tile count × 0.25 / 5
+```
+
+Same receive path as a spell, with element `NONE`, other multiplier `1.00`, and no flat status bonus. Ten leftover tiles are \(C = 0.50\) (a Light hit). Twenty are one medium hit.
+
+### Enemy Attack skill
+
+```text
+C = 0.25 / 0.50 / 1.00 / 1.75 / 2.50
+    for Very Light / Light / Medium / Heavy / Very Heavy
+
+damage = ceil(
+    core
+    × ATK multiplier
+    × power multiplier          # 1.00 except the knight ult
+    × Weaken multiplier
+    × defence multiplier
+    × overlevel multiplier
+    × random[0.90 .. 1.15])
+```
+
+No terrain ATK, no elemental table, no ultimate multiplier, no flat spell bonus, and no Broken multiplier. Shield and Expose still apply in `take_damage`. The integer powers 1 / 2 / 4 / 7 / 10 in `BattleConfig` are not used by this formula.
+
+The intent plaque previews `ceil(core × ATK multiplier × power multiplier)` only. It does not include defence, Weaken, overlevel, or random.
 
 ### Damage received (`take_damage`)
 
-Used by player spells, basic attacks, and enemy Attack skills:
+Used by spells, the basic attack, enemy attacks, and Crowd Control.
 
 ```text
-scaled = ceil(amount × Expose?)     # 1.30 if Expose, else 1.00
+scaled = ceil(amount × Expose?)          # 1.30 if Expose, else 1.00
 if Shield > 0:
-  incoming = ceil(scaled × 0.60)    # 40% reduction; consume 1 Shield
+    incoming = ceil(scaled × 0.60)        # 40% off this one hit; spend 1 Shield
 else:
-  incoming = scaled
+    incoming = scaled
 HP lost = min(HP, incoming)
 ```
 
-Shield has no max-HP cap. Burn, Decay, Detonate, Corruption, and Poison use
-`deal_direct` and bypass Shield when configured.
+Shield has no max-HP cap. Extra Shield does not increase the reduction. It saves later hits. The battle log's "dealt" number is HP lost plus the amount Shield prevented.
+
+### Direct status damage
+
+Burn ticks, Decay ticks, the Burn-threshold detonation, Corruption, Poison, and Scorch use `StatusSystem.deal_direct`:
+
+```text
+amount = ceil(base × Broken?)             # 2.45 if Broken
+amount = ceil(amount × Expose?)
+```
+
+With `DOT_IGNORES_SHIELD` true, this bypasses Shield. It also bypasses defence, element, random, overlevel, and the damage-taken multiplier.
 
 ## 5. Status effects
 
-| Status/effect | Exact behaviour |
+Statuses are stacks. Ailments are separate and are durations.
+
+| Status | Behaviour |
 |---|---|
-| **Burn** | End of affected unit's turn: `stacks × 2` direct damage; remove 1 stack |
-| **Detonate threshold** | At 8 Burn stacks: consume all Burn and deal 20 direct damage |
-| **Chill** | Reduce Speed by 25% per stack, capped at 50% of base; remove 1 at end of turn |
-| **Freeze** | Every 3 Chill converts to 1 Freeze; Frozen enemy skips its action and loses 1 Freeze |
-| **Shatter** | Fire, Earth, or Wind damaging spell consumes Freeze and adds `Freeze stacks × 12` bonus damage |
-| **Fortify** | Adds the spell's configured Shield amount with no max-HP cap |
-| **Smite** | Spend 4 Shield; if available, add `4 × 2 = 8` bonus damage |
-| **Tailwind** | Eligible next core-element spell consumes 1 stack and adds `stacks × 3` damage |
-| **Conductive** | Lightning hit consumes 1 stack and adds `stacks × 4` damage |
-| **Conductive splash** | Adjacent living enemies receive an independently calculated hit using `50%` of the primary raw damage, then gain 1 Conductive |
-| **Decay** | End of turn: `stacks × 2` direct damage; stacks persist |
-| **Corruption conversion** | Every 4 Decay converts to 1 Corruption |
-| **Corruption trigger** | Before an enemy acts: `stacks × 6` Dark damage; consume 1 Corruption |
-| **Corruption life steal** | Player restores `triggered Corruption stacks × 3` HP |
+| **Burn** | End of that unit's turn: `stacks × scale(2)` direct damage, then lose 1 stack |
+| **Burn threshold** | When Burn is applied and stacks reach 8: consume all Burn and deal `scale(20)` once. This is not the Detonate spell effect |
+| **Detonate (spell)** | Before the hit: consume all Burn on the target and add `stacks × scale(per-point)` to the flat bonus. Backdraft uses 6, Supernova uses 12 |
+| **Chill** | −25% effective Speed per stack, floored at 50%. Lose 1 stack at end of that unit's turn |
+| **Freeze** | Every 3 Chill becomes 1 Freeze. A Frozen enemy skips its action and loses 1 Freeze. Frozen Citadel does not add an extra Freeze |
+| **Shatter** | A damaging Fire, Earth, or Wind spell consumes all Freeze on the target and adds `stacks × scale(12)` |
+| **Fortify** | Adds the spell's Shield amount. No max-HP cap |
+| **Smite** | If the caster has at least the spell's Shield cost, spend that many Shield and add `cost × scale(per-point)` |
+| **Tailwind** | A damaging Fire, Ice, Earth, or Wind spell adds `stacks × scale(3)`, then consumes 1 stack |
+| **Conductive** | A damaging Lightning spell adds `stacks × scale(4)`, then consumes 1 stack |
+| **Conductive splash** | Each living enemy adjacent to the target takes a new Lightning hit whose base is `spell base × 0.50` and whose flat bonus is `bonus × 0.50`, then gains 1 Conductive. This is not half of the primary hit's final damage |
+| **Decay** | End of that unit's turn: `stacks × scale(2)` direct damage. Stacks are not removed by the tick |
+| **Corruption** | Every 4 Decay becomes 1 Corruption. Before an enemy acts: `stacks × scale(6)` direct damage, then lose 1 stack. Skipped actions do not trigger it |
+| **Life steal** | If Corruption triggered, the player heals `triggered stacks × scale(3)` using the player's level |
 
-### Spell-specific status effects
+`scale(n)` means `ceil(n × P(level) / P(1))`. Burn, Decay, and Corruption use the afflicted unit's level. Tailwind, Shatter, Conductive, Detonate, and Smite use the caster's level. Life steal uses the player's level.
 
-| Spell | Active additional effect |
-|---|---|
-| Hellfire | Applies 4 Burn to the target and 2 Self Burn to the player |
-| Chain Bolt | Applies 2 Conductive and triggers Overload |
-| Each Fire/Ice/Earth/Wind/Lightning/Dark spell | Applies its configured status, defensive, or utility effect |
+A weakness hit is registered only when the spell's final damage is greater than 0. Enemy-targeted spells with authored base 0 use the chip, so they do register. A self spell does not.
 
-## 5b. Enemy skills and ailments
+## 6. Enemy skills and ailments
 
-Enemies do not use the casting board. Each `EnemyDefinition` authors
-`level`, `rank`, `behavior_id`, and a `skills` list. Minors without a
-behavior cycle `skills[(turn - 1) % size]`. Elite/boss use
-`EnemyScriptedAi` on each unit’s **own action count** (Charge → Ult →
-postponed cycle skill; Break/Freeze/Shock skips still advance the AI clock).
-
-Attack tiers (ATK power): Very Light `1`, Light `2`, Medium `4`, Heavy `7`,
-Very Heavy `10`.
+Units with an empty `behavior_id` are minors. On battle round \(T\) they use `skills[(T - 1) mod count]`. The same buff, debuff, or ailment cannot be cast again until 6 rounds have passed, and a non-attack cannot follow another non-attack. An Attack from the same list is used instead, or a generated Light strike if the list has no Attack.
 
 | Skill kind | Behaviour |
 |---|---|
-| **Attack** | Tiered ATK formula; target HOSTILE (player) |
-| **Heal** | Flat HP restore; usually SELF |
-| **Support** | ATK / DEF / SPD buff or debuff; targets HOSTILE, SELF, or **ALLY_ELITE** |
-| **Status Ailment** | Apply one enemy ailment with duration; no primary Attack damage |
+| **Attack** | Section 4. Target is the player |
+| **Heal** | `ceil(10% of the target's max HP)`, usually on self |
+| **Support** | ATK, DEF, or SPD buff or debuff for a number of turns. Target is the player, self, or the living elite |
+| **Status ailment** | Apply one ailment. Duration stacks on reapply. No attack damage |
 
-### Elite pack — Noble Knight + Soldiers
-
-| Enemy | Rank | Weak | Strong | Notes |
-|---|---|---|---|---|
-| The Noble Knight | ELITE | Ice, Earth, Dark | Lightning | Light×3 → Medium; every 8 actions Charge → Heavy ult (−25% per missing soldier, min 25%) |
-| Soldier I / II / III | MINOR | see library | see library | Buff Knight (ATK/DEF/SPD) → Very Light×3 → Light; every 10 actions heal Knight 5% max HP |
-
-### Boss — The Inferno Being
-
-Cycle: Med → Med → Heavy → random self ATK/DEF/SPD buff (3t) → Med → Med → Scorch 3t.
-
-| Interval (own actions) | Insert |
-|---|---|
-| Every **13** | Charge → Very Heavy + lock 2 board cells (cleared when Broken) |
-| Every **9** | Charge → mutate terrain + heal player 10% max HP |
-| Every **6** while HP ≤ 25% | Heavy (no charge; lower priority than ult/terrain) |
-
-### Example minors
-
-| Enemy | Pool | Weak | Strong | Skill cycle (summary) |
-|---|---|---|---|---|
-| Human Bandit | None + karma | Fire, Lightning | — | Med Attack → DEF debuff → Light Attack |
-| Frost Hare | Snow | Fire | Ice | Light Attack → Slow → Light Attack |
-| Magma Beetle | Volcano | Ice, Wind | Fire, Earth | Med Attack → Heavy Attack → self DEF buff |
-
-Rule: if an enemy has any elemental strength, it must have at least one weakness.
-
-### Enemy ailments (`AilmentTypes`)
-
-Separate from player elemental `StatusTypes`. Re-apply **stacks** duration.
-Minors wait **6 turns** before casting the same buff/debuff/ailment again
-(cycle fills with an Attack meanwhile). Burn (status) and Scorch (ailment) can
-coexist; UI labels Scorch distinctly.
+Reapplying an ailment adds the new duration to the remaining duration. Buff and debuff of the same stat cancel each other. A new skill mod sets the timer to `max(current, new)`. These timers share the ±60% multiplier with board tiles (section 8) and tick down at the start of the player's turn, not on the afflicted unit's turn.
 
 | Ailment | Default turns | Rule |
 |---|---:|---|
-| **Poison** | 3 | End of turn: 4 fixed direct damage, then duration ticks |
-| **Shock** | 3 | Start of turn: 40% chance to skip the action; duration still ticks |
-| **Weaken** | 3 | Outgoing damage × 0.70 |
+| **Poison** | 3 | End of that unit's turn: `scale(4)` direct damage, then duration ticks |
+| **Shock** | 3 | Start of that unit's action: 20% chance to skip. The player's skip happens before the draw |
+| **Weaken** | 3 | That unit's outgoing damage × 0.70 |
 | **Slow** | 3 | Effective Speed × 0.70 |
-| **Expose** | 3 | Incoming damage × 1.30 |
-| **Scorch** | 3 | End of turn: 5% of max HP direct damage, then duration ticks |
+| **Expose** | 3 | Incoming damage × 1.30 inside `take_damage` and `deal_direct` |
+| **Scorch** | 3 | End of that unit's turn: `ceil(5% max HP)` direct damage (minimum 1), then duration ticks. The 5% is not scaled by \(P(L)\). Broken and Expose still multiply it |
 
-## 6. Break, charge, and ultimate
+Burn and Scorch can both be active. The UI labels them separately.
+
+### Example minors
+
+| Enemy | Pool | Weak | Strong | Cycle |
+|---|---|---|---|---|
+| Human Bandit | None, and karma | Fire, Lightning | — | Light attack, DEF debuff 3t, Light attack |
+| Frost Hare | Snow | Fire, Earth | Ice | Light attack, Slow 3t, Light attack |
+| Magma Beetle | Volcano | Ice, Wind, Lightning | Fire, Earth | Medium attack, Heavy attack, self DEF buff 3t |
+
+Every enemy has more weaknesses than strengths. A listed strength is never also a weakness.
+
+## 7. Break, charge, and ultimate
 
 ### Break
 
-1. A hit using an enemy weakness increments its Break-hit counter.
-2. A minor enemy breaks after a random threshold from **3–5 hits**. Elite
-   thresholds are configured as **6–9 hits**.
-3. Breaking applies Broken for **2 turns**.
-4. A Broken enemy skips its action (scripted AI still advances its action clock).
-5. A Broken target takes `2.45×` damage from every damage source, including
-   spells, basic attacks, Conductive splash, Burn, Decay, Detonate, and
-   Corruption.
-6. Breaking the **boss** clears all locked board cells.
-7. After the Broken period ends, the hit counter resets when the Break status
-   has cleared.
+1. A damaging hit whose element is in the target's weaknesses increments that target's Break counter. Hits while already Broken do not.
+2. A minor breaks after a random threshold of 3–5 weakness hits. Elite and boss use 6–9.
+3. Broken lasts 2 skipped actions. Each skipped action spends 1 Break stack. The counter resets when the last stack is spent.
+4. A Broken target takes ×2.45 from spells, the basic attack, splash, direct status damage, and Crowd Control. Enemy Attack skills do not use Broken.
+5. Breaking the boss clears every locked board cell.
 
-### Charge gain
+### Charge
+
+Charge is not gained while an ultimate is active. Activating an ultimate during Chanting therefore grants no charge from the spells or the basic attack that follow in the same turn.
 
 | Event | Charge |
 |---|---:|
-| 3-cell matched spell | 5 |
-| 5-cell matched spell | 8 |
-| 8-cell matched spell | 15 |
-| Each special tile included in a matched spell | `6` |
-| Basic board attack | 3 |
-| Successful Break from an elemental weakness | 20 |
+| Matched pattern under 5 cells | 5 |
+| Matched pattern of 5–7 cells | 8 |
+| Matched pattern of 8 or more cells | 15 |
+| Each special tile consumed by that match | +6 |
+| Basic board attack, if any tiles were left | 3 |
+| Break caused by the player | 20 |
 | Gauge maximum | 150 |
 
-Charge is not added while an ultimate is active.
+Pattern size is the spell shape, not the authored damage base. A 4-cell Fireball still grants the 15-charge tier if its shape has 8 or more cells, and a small shape grants 5 even when its base is high.
 
-### Ultimate
+### Ultimates
 
-The player equips one ultimate from Inventory → Ultimates (default **Overdrive**).
-The ultimate is available at **100 or more charge**. On activation the gauge
-resets to `0` and the equipped skill resolves:
-
-**Overdrive** (original damage burst):
+One ultimate is equipped on the run. The battle button works during **Chanting** only, at 100 or more charge. Activation sets the gauge to 0 and sets `ultimate_active`. The ratio is:
 
 ```text
-spent charge = current gauge
 ratio = clamp((spent charge - 100) / 50, 0, 1)
-damage multiplier = lerp(2.75, 3.50, ratio)
 ```
 
-Other skills (Second Wind, Iron Ward, Bloodlust, Shockwave) use the same charge
-spend / threshold but apply heal, shield, ATK buff, or AoE hit instead. See
-`UltimateLibrary` / `UltimateResolver`.
+| Ultimate | Effect |
+|---|---|
+| **Powerful Charge** (starter) | For the rest of this player turn, damage-output multiplier = gear base × `lerp(2.75, 3.50, ratio)`. The next turn restores the gear base |
+| **Emergency Aid** | Heal `lerp(15%, 30%, ratio)` of max HP and gain `round(lerp(1, 4, ratio))` Shield, clamped to 1–4 |
+| **Fighting Spirit** | ATK, DEF, and SPD buff for `round(lerp(4, 7, ratio))` turns, clamped to 4–7 |
+| **Crowd Control** | `20 + round(28 × ratio)` damage to each living enemy, then × overlevel and × Broken, then `take_damage`. No ATK, defence, or element scaling |
 
-## 7. Terrain
+The next player turn clears `ultimate_active` and restores the damage-output multiplier to the gear base.
 
-Battle terrain is **Primary · Secondary**. Primary comes from the map layer
-(`None` / `Snow` / `Forest` / `Desert` / `Volcano`). Secondary is chosen when
-the map is generated, stored on the node, and fixed for that node for the run.
-Modifiers **compose** (multiply `1 + delta` factors). All terrain buffs and
-debuffs apply to the **player only**. Inferno Being’s terrain ritual mutates
-the live battle copy mid-fight (flip / retier / retarget, then enforce
-≥2 buffs, ≥1 debuff, more buffs than debuffs, no ±ATK on the same element).
+## 8. Terrain
 
-Terrain tiers (separate from spell Other multipliers): Low `±10%`, Medium
-`±25%`, High `±45%`. ATK mods are element-scoped; DEF and SPD are flat.
+Battle terrain is Primary · Secondary. Primary comes from the map layer. Secondary is chosen when the map is generated and stays on that node. Modifiers multiply as `(1 + delta)`.
+
+All terrain modifiers apply to the player only. Enemy attacks ignore terrain ATK. Terrain DEF is included only when the player is the one being hit. Terrain SPD is included only in the player's effective Speed.
+
+Tiers: Low ±10%, Medium ±25%, High ±45%.
 
 ### Primary kits
 
-| Primary | Active modifiers |
+| Primary | Modifiers |
 |---|---|
-| **None** | Wind ATK `+10%`; DEF `+10%` |
-| **Snow** | Ice ATK `+25%`; Wind ATK `+10%`; Fire ATK `-25%` |
-| **Forest** | Wind ATK `+10%`; Earth ATK `+25%`; Fire ATK `-10%`; Ice ATK `-10%`; SPD `+10%` |
-| **Desert** | Fire ATK `+25%`; Earth ATK `+10%`; Ice ATK `-25%`; Wind ATK `-10%` |
-| **Volcano** | Fire ATK `+45%`; Wind ATK `+10%`; Ice ATK `-25%`; DEF `-10%` |
+| **None** | Wind ATK +10%, DEF +10% |
+| **Snow** | Ice ATK +25%, Wind ATK +10%, Fire ATK −25% |
+| **Forest** | Wind ATK +10%, Earth ATK +25%, Fire ATK −10%, Ice ATK −10%, SPD +10% |
+| **Desert** | Fire ATK +25%, Earth ATK +10%, Ice ATK −25%, Wind ATK −10% |
+| **Volcano** | Fire ATK +45%, Wind ATK +10%, Ice ATK −25%, DEF −10% |
 
 ### Secondary kits
 
-| Secondary | Active modifiers |
+| Secondary | Modifiers |
 |---|---|
-| **Mountain** | Wind ATK `+25%`; DEF `+10%`; SPD `+10%`; Lightning ATK `-10%` |
-| **Waterside** | Ice ATK `+25%`; Lightning ATK `+10%`; Fire ATK `-25%`; Earth ATK `-10%` |
-| **Clearing** | Wind ATK `+10%`; Ice ATK `+10%`; Dark ATK `-10%` |
-| **Ruins** | Dark ATK `+25%`; Earth ATK `+10%`; Wind ATK `-10%`; DEF `-10%` |
-| **Cave** | Earth ATK `+25%`; Dark ATK `+10%`; DEF `+10%`; Wind ATK `-25%`; SPD `-10%` |
-| **Indoor** | DEF `+10%`; Lightning ATK `+10%`; Wind ATK `-25%`; Fire ATK `-10%` |
-| **City** | Lightning ATK `+25%`; Dark ATK `+10%`; DEF `+10%`; Earth ATK `-10%`; Wind ATK `-10%` |
+| **Mountain** | Wind ATK +25%, DEF +10%, SPD +10%, Lightning ATK −10% |
+| **Waterside** | Ice ATK +25%, Lightning ATK +10%, Fire ATK −25%, Earth ATK −10% |
+| **Clearing** | Wind ATK +10%, Ice ATK +10%, Dark ATK −10% |
+| **Ruins** | Dark ATK +25%, Earth ATK +10%, Wind ATK −10%, DEF −10% |
+| **Cave** | Earth ATK +25%, Dark ATK +10%, DEF +10%, Wind ATK −25%, SPD −10% |
+| **Indoor** | DEF +10%, Lightning ATK +10%, Wind ATK −25%, Fire ATK −10% |
+| **City** | Lightning ATK +25%, Dark ATK +10%, DEF +10%, Earth ATK −10%, Wind ATK −10% |
 
-Allowed secondaries are filtered per primary (e.g. City on None/Snow/Desert;
-Indoor on None/Desert; no Waterside on Desert). The composed name and
-description are shown above the battlefield.
+Allowed secondaries:
 
-## 8. Special board tiles
-
-At the start of a player turn, each special-tile category has a **25%**
-independent chance to spawn in an empty board cell. A tile remains for two
-player-turn advances unless consumed by a match.
-
-| Tile | Effect on match |
+| Primary | Secondaries |
 |---|---|
-| Heal | Restores `ceil(player max HP × 0.10)` HP to the player |
-| ATK/DEF/SPD buff | Increases the selected player stat by `60%` for 3 turns |
-| ATK/DEF/SPD debuff | Decreases the selected target stat by `60%` for 3 turns |
+| None | Clearing, Ruins, Indoor, Mountain, City |
+| Snow | Mountain, Waterside, Cave, Clearing, Ruins, City |
+| Forest | Mountain, Waterside, Clearing, Ruins, Cave |
+| Desert | Mountain, Ruins, Indoor, Clearing, City |
+| Volcano | Mountain, Cave, Ruins |
 
-Special tiles are consumed with the matched spell. Each one grants **6**
-charge, regardless of the matched pattern's cell count.
+The Inferno Being's terrain ritual edits the live modifier list: up to two mods flip sign, change tier, or change element. After that the list must have at least 2 buffs, at least 1 debuff, more buffs than debuffs, and no two ATK mods on the same element. The player then heals 10% of max HP.
 
-## 9. Overload
+## 9. Special board tiles
 
-When **Chain Bolt** is matched:
+At the start of a player turn, after tiles age, three independent 25% rolls can spawn a tile on a cell that does not already have a special. The cell may already hold a fragment. The three rolls are: one random-stat buff, one random-stat debuff, and one Heal. The stat is ATK, DEF, or SPD with equal chance.
 
-1. Draw **1 extra fragment immediately**.
-2. Add **1 Overload debt**.
-3. On the next player turn, draw `max(1, 4 - 1) = 3` fragments.
-4. Clear the debt after that draw.
+A tile that is not matched stays for 5 player turns, including the turn it appeared, and is removed when the next turn's advance reaches age 5.
 
-## 10. Deadlock: Backlash and Fizzle
+| Tile | On match |
+|---|---|
+| Heal | `ceil(caster max HP × 0.10)` restored to the caster |
+| ATK/DEF/SPD buff | One stack of +60% on that stat for 3 turns |
+| ATK/DEF/SPD debuff | One stack of −60% on that stat for 3 turns |
 
-A deadlock appears only when all of these conditions are true:
+Each consumed special grants 6 charge. A new application adds another stack. It does not replace the one already there. Two ATK buffs are ×2.20 (`1 + 0.60 × 2`). A buff stack and a debuff stack on the same stat cancel in the multiplier (`1 + 0.60 × (buffs − debuffs)`), and the result does not drop below ×0.10. Each stack ticks at the start of that unit's turn, before they act.
+
+## 10. Overload
+
+Committed when the match enters the queue.
+
+| Spell | Draw now | Next hand |
+|---|---:|---|
+| Surge | 1 | `max(1, 4 − 1) = 3` |
+| Thunderclap | 2 | `max(1, 4 − 2) = 2` |
+| Thunderhead | 3 | 1 |
+| Judgment Bolt | 3 | 1 (debt 4, still at least 1 card) |
+
+Several Overload matches in one Cast add their debts. The debt is spent on the next player turn's draw and then cleared.
+
+## 11. Deadlock
+
+Shown at the start of the player turn, after the draw, when all of these are true:
 
 ```text
-not battle over
-not currently casting
-no fragment has been placed this turn
+battle is not over
+nothing was placed this turn
 spell queue is empty
-no hand fragment fits anywhere on the board in any rotation
+hand is not empty
+no hand fragment fits anywhere, in any rotation
 ```
 
 | Choice | Result |
 |---|---|
-| **Backlash** | Pay HP, clear the board, deal a basic attack using the cleared tile count, then end the turn |
-| **Fizzle** | Clear the board with no HP cost or damage, then end the turn |
-
-Backlash cost is:
+| **Backlash** | Pay HP, clear the board, basic-attack with the cleared tile count, end the turn |
+| **Fizzle** | Clear the board, no HP cost, no damage, end the turn |
 
 ```text
-cost = max(1, ceil(max HP × (0.10 + 0.05 × earlier Backlash uses)))
+cost = max(1, ceil(max HP × (0.10 + 0.05 × earlier Backlash uses this battle)))
 ```
 
-Backlash is refused if `current HP - cost < 1`.
+Backlash is refused when `current HP − cost < 1`. The HP cost is subtracted directly. Shield and Expose do not apply to it. There is no Reset button on the live battle UI.
 
-## 11. Enemy resolution
+## 12. Elite and boss AI
 
-Enemy intent is shown in the battlefield UI (skill name + kind). Resolution
-uses `SkillResolver`, not `SpellResolver`.
+Scripted units (`behavior_id` set) use their own action count, not the battle round. Charge, ultimate, terrain shift, soldier heal, and the low-HP heavy hit do not advance the cycle index. A postponed cycle skill resolves on the action after the ult or the terrain shift. Break, Freeze, and Shock skips still advance this clock.
 
-Enemy turn order of checks:
+### The Noble Knight
 
-1. **Broken** — skip action (Break turn processed)
-2. Else **Frozen** — skip action; lose Freeze stacks
-3. Else **Shock** — 40% chance to skip action
-4. Else optional **Corruption** trigger on the enemy, then cast the selected
-   skill on the player (or self for Heal)
-5. End-of-turn Burn / Decay / Chill / ailment ticks
-6. Corruption life steal to the player if Corruption triggered
+Weak to Ice, Earth, Dark. Strong to Lightning. Kind bias HP ×1.20, ATK ×1.25, DEF ×1.30, SPD ×0.95.
 
-The current configuration has enemy confirmation disabled:
+Cycle: Light, Light, Light, Medium.
 
-```text
-CONFIRM_ENEMY_ACTIONS = false
-```
+Every 8th action: Charge (no damage), then on the next action **Formation Strike** (Heavy). Power is `max(0.25, 1 − 0.25 × missing soldiers)`, where missing soldiers is `3 − living soldiers`.
 
-Therefore enemy skills proceed automatically after the player's turn.
+### Soldiers I–III
 
-## 12. Controls
+Each is rank minor for Break (threshold 3–5) but uses scripted AI.
+
+| Soldier | Weak | Strong | Opens the cycle with |
+|---|---|---|---|
+| I | Fire, Ice, Lightning | Wind | Very Light, then ATK buff on the knight, 3 turns |
+| II | Ice, Earth, Lightning | Dark | Very Light, then DEF buff on the knight, 3 turns |
+| III | Ice, Wind, Lightning | Earth | Very Light, then SPD buff on the knight, 3 turns |
+
+Then Very Light ×2, then Light. Every 10th action heals the living elite for 5% of the knight's max HP and does not advance the cycle.
+
+### The Inferno Being
+
+Weak to Ice, Wind, and Earth. Strong to Fire and Dark. Kind bias HP ×4.2, ATK ×1.05, DEF ×1.20, SPD ×0.90. The HP bias is larger because it sits on the flatter shared curve; absolute HP stays near 350.
+
+Cycle: Medium, Medium, Heavy, random self ATK/DEF/SPD buff for 3 turns, Medium, Medium, Scorch 3 turns.
+
+Checked in this order on the next action count:
+
+| Interval | Insert |
+|---|---|
+| Every 13 | Charge, then Very Heavy **Inferno Cataclysm**, and lock 2 board cells |
+| Every 9 | Charge, then mutate terrain and heal the player 10% max HP |
+| Every 6 while HP ≤ 25% | Heavy **Molten Surge**, no charge |
+
+When two intervals land on the same count, the earlier row wins. The postponed cycle skill is played on the action after the ult or the terrain shift.
+
+## 13. Controls
 
 | Control | Action |
 |---|---|
-| Left-click fragment | Select/deselect fragment |
-| Drag fragment onto board | Preview and place fragment |
-| Left-click board cell | Place selected fragment at that anchor |
-| `R` / right-click fragment | Rotate clockwise |
-| Left-click enemy | Select current target |
-| `Enter` / `Space` | Confirm target or enemy prompt |
-| `Esc` | Cancel targeting before the first player spell resolves |
-| **Cast** | Resolve queued spells, then the board attack |
-| **Reset** | Restore the current turn; after battle, reload the encounter |
-| **Reroll hand** | Draw a replacement hand in the debug panel |
+| Left-click a fragment | Select or deselect it |
+| Drag a fragment onto the board | Place it |
+| Left-click a board cell | Place the selected fragment at that anchor |
+| `R` or right-click a fragment | Rotate clockwise |
+| Right-click a highlighted match | Disable that auto match |
+| Draw a shape, then double-click | Lock that selection |
+| Tab or mouse wheel | Cycle spells that fit the manual selection |
+| **Cast** | Commit the plan and enter Casting |
+| Drag a spell card onto a target | Resolve that queued spell |
+| Double-click a spell card | Resolve it on the current target, or on the player if it is self-cast |
+| `Esc` | Deselect the current spell card |
+| Left-click an enemy | Select the target. During Chanting this also re-ranks the plan |
+| **End Turn** | Basic attack from leftover tiles, discard uncast spells, end the turn |
+| **Return to Map** | Leave after victory or defeat |
+
+## 14. Gaps in this implementation
+
+These are present in the current scripts. They are not design promises.
+
+- Draft, Eddy, and Jetstream deal only the elemental chip. They do not refund Wind tiles or grant extra Tailwind.
+- Frozen Citadel does not grant an extra Freeze when the target is already Frozen. Waning Crescent does not grant Corruption except by stacking Decay to 4.
+- `B` tiles are Earth. There is no Bedrock rule.
+- Static Field and Thunderhead hit every living enemy. They are not limited to 3.

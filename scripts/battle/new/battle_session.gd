@@ -76,15 +76,18 @@ func intent_text(index: int) -> String:
 	return str(intent.get("name", "Idle"))
 
 
-func begin_player_turn() -> void:
+## false = Shock skipped the action. The controller still runs end-of-turn effects.
+func begin_player_turn() -> bool:
 	state.ultimate_active = false
-	state.player.set_damage_output_multiplier(1.0)
+	state.player.set_damage_output_multiplier(state.player.base_damage_output_multiplier)
 	board.advance_special_tiles()
-	state.player.advance_stat_tile_turn()
-	for enemy in state.enemies:
-		enemy.advance_stat_tile_turn()
+	state.player.advance_stat_timers()
 	state.ensure_valid_target()
 	say("round", "--- Your turn (round %d) ---" % state.turn)
+	if SkillResolver.should_shock_skip(state.player):
+		say("system", "You are Shocked and fail to act.")
+		placed_this_turn = 0
+		return false
 	var tiles := board.spawn_special_tiles()
 	if not tiles.is_empty():
 		var names: Array[String] = []
@@ -101,6 +104,7 @@ func begin_player_turn() -> void:
 	basic_damage_total = 0
 	_reset_marks()
 	_highlight_matches()
+	return true
 
 
 func finish_player_turn(lines: Array[String] = []) -> void:

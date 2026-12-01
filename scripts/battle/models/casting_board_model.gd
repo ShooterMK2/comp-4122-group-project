@@ -133,8 +133,8 @@ func spawn_special_tiles() -> Array[int]:
 
 func filled_count() -> int:
 	var n := 0
-	for t in _tiles:
-		if t != EMPTY:
+	for i in _tiles.size():
+		if _tiles[i] != EMPTY and _locked[i] == 0:
 			n += 1
 	return n
 
@@ -188,7 +188,7 @@ func advance_special_tiles() -> void:
 		if _special_tiles[i] == EMPTY:
 			continue
 		_special_ages[i] += 1
-		if _special_ages[i] >= 2:
+		if _special_ages[i] >= BattleConfig.SPECIAL_TILE_LIFETIME:
 			_special_tiles[i] = EMPTY
 			_special_ages[i] = 0
 			changed_tiles = true

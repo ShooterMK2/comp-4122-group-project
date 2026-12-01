@@ -8,6 +8,7 @@ signal clicked
 signal spell_dropped(definition: SpellDefinition)
 
 const MAX_STATUS_CHIPS := 8          # TUNABLE: more than this collapses into a "+N" chip
+const CHIP_SIZE := Vector2(20, 20)
 const ELEMENT_CHIP_PATH := "res://scenes/battle/ui/element_chip.tscn"
 const STATUS_CHIP_PATH := "res://scenes/battle/ui/status_chip.tscn"
 
@@ -24,6 +25,7 @@ var _element_chip_scene: PackedScene
 var _status_chip_scene: PackedScene
 var _weak_key: Array = []
 var _status_sig := "!"
+var _break_shield: BreakShield
 
 
 func _ready() -> void:
@@ -33,6 +35,18 @@ func _ready() -> void:
 	_clear(_status_row)
 	_element_chip_scene = load(ELEMENT_CHIP_PATH) as PackedScene
 	_status_chip_scene = load(STATUS_CHIP_PATH) as PackedScene
+	_status_row.custom_minimum_size = Vector2(0, CHIP_SIZE.y)
+	_break_shield = BreakShield.new()
+	_break_shield.name = "BreakShield"
+	_break_shield.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_break_shield.z_index = 6
+	_break_shield.visible = false
+	add_child(_break_shield)
+	_break_shield.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_break_shield.offset_left = -36.0
+	_break_shield.offset_top = -40.0
+	_break_shield.offset_right = -4.0
+	_break_shield.offset_bottom = -4.0
 
 
 # Call after the actor has been added to the tree.
@@ -76,6 +90,8 @@ func refresh(c: CombatantState) -> void:
 	_hp_label.text = "%d/%d" % [c.hp, c.max_hp]
 	_sync_weaknesses(c.elemental_weaknesses)
 	_sync_statuses(c)
+	if _break_shield != null:
+		_break_shield.show_combatant(c)
 
 
 func set_drop_enabled(on: bool) -> void:
@@ -121,13 +137,22 @@ func _sync_statuses(c: CombatantState) -> void:
 	_clear(_status_row)
 	for e in entries:
 		var chip: Node = _status_chip_scene.instantiate()
+		_fit_chip(chip)
 		_status_row.add_child(chip)
 		chip.call("show_entry", e)
 	if overflow > 0:
 		var more: Node = _status_chip_scene.instantiate()
+		_fit_chip(more)
 		_status_row.add_child(more)
 		more.call("show_overflow", overflow)
 	_status_row.visible = not entries.is_empty()
+
+
+func _fit_chip(chip: Node) -> void:
+	if chip is Control:
+		var box := chip as Control
+		box.custom_minimum_size = CHIP_SIZE
+		box.custom_maximum_size = CHIP_SIZE
 
 
 func _clear(row: Node) -> void:

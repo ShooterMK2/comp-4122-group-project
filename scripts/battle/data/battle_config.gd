@@ -11,10 +11,10 @@ const BASIC_DAMAGE_PER_TILE := 0.25     # damage per tile left on the board when
 const DOT_IGNORES_SHIELD := true        # Burn / Decay / Detonate bypass shield if true
 const CONFIRM_ENEMY_ACTIONS := false    # Require confirmation before enemy actions
 const OTHER_MULTIPLIER_DEFAULT := 1.0
-const OTHER_MULTIPLIER_LOW := 0.20
-const OTHER_MULTIPLIER_MEDIUM := 0.45
-const OTHER_MULTIPLIER_HIGH := 0.90
-# Terrain Primary/Secondary kits only (spell Other tiers stay above).
+# Enemy-targeted spells with no authored base still deal this, so every element
+# can hit and weakness, strength, and Break apply.
+const ELEMENTAL_CHIP_BASE := 1
+# Terrain Primary/Secondary kits only.
 const TERRAIN_MULT_LOW := 0.10
 const TERRAIN_MULT_MEDIUM := 0.25
 const TERRAIN_MULT_HIGH := 0.45
@@ -34,6 +34,7 @@ const BREAK_ELITE_HITS_MAX := 9
 const BREAK_DAMAGE_BONUS := 1.45        # Broken all-damage multiplier = 2.45x
 const BREAK_TURNS := 2
 const SPECIAL_TILE_APPEAR_CHANCE := 0.25
+const SPECIAL_TILE_LIFETIME := 5       # player turns on the board, including the turn it appears
 const SPECIAL_TILE_STAT_MULTIPLIER := 0.60
 const SPECIAL_TILE_HEAL_FRACTION := 0.10
 const SPECIAL_TILE_EFFECT_TURNS := 3
@@ -90,7 +91,8 @@ const BACKLASH_PROGRESSION_FRACTION := 0.05 # ... + this * max HP per earlier Ba
 const BACKLASH_MIN_HP_AFTER := 1            # Backlash is refused if it would leave you below this
 
 # ---------- Speed / turn order ----------
-const DUMMY_HEAL_PER_TURN := 10    # Mend: HP a dummy heals on each of its actions
+const DUMMY_HEAL_PER_TURN := 10    # Legacy Mend anchor; live enemy heals use ENEMY_HEAL_MAX_HP_FRACTION
+const ENEMY_HEAL_MAX_HP_FRACTION := 0.10
 const SHIELD_DAMAGE_REDUCTION := 0.40 # Shield reduces one incoming attack by 40%
 
 # ---------- Enemy skill attack tiers (legacy ints; live damage uses BattleBalance coefs) ----------
@@ -103,7 +105,7 @@ const SKILL_ATTACK_POWER_VERY_HEAVY := 10
 # ---------- Enemy ailments (not StatusTypes); durations stack on re-apply ----------
 const AILMENT_POISON_DAMAGE := 4          # L1 anchor; scales with P(L)
 const AILMENT_POISON_DEFAULT_TURNS := 3
-const AILMENT_SHOCK_CHANCE := 0.40
+const AILMENT_SHOCK_CHANCE := 0.20
 const AILMENT_SHOCK_DEFAULT_TURNS := 3
 const AILMENT_WEAKEN_MULTIPLIER := 0.70   # outgoing damage while Weakened
 const AILMENT_WEAKEN_DEFAULT_TURNS := 3

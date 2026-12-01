@@ -53,7 +53,7 @@ static func cast(skill: SkillDefinition, caster: CombatantState, chosen: Combata
 				dealt = res["hp"] + res["absorbed"]
 			notes.append("%s (%d dmg)" % [skill.tier_label(), dealt])
 		SkillDefinition.SkillKind.HEAL:
-			var healed := target.heal(skill.heal_amount)
+			var healed := target.heal(heal_amount_for(target))
 			notes.append("heals %d HP" % healed)
 		SkillDefinition.SkillKind.SUPPORT, SkillDefinition.SkillKind.STATUS_AILMENT:
 			pass
@@ -76,6 +76,11 @@ static func cast(skill: SkillDefinition, caster: CombatantState, chosen: Combata
 		caster.display_name, skill.display_name, on,
 		(" | " + ", ".join(notes)) if not notes.is_empty() else ""])
 	return dealt
+
+static func heal_amount_for(target: CombatantState) -> int:
+	if target == null:
+		return 1
+	return maxi(1, ceili(float(target.max_hp) * BattleConfig.ENEMY_HEAL_MAX_HP_FRACTION))
 
 static func should_shock_skip(c: CombatantState) -> bool:
 	if not c.has_ailment(A.SHOCK):

@@ -475,9 +475,8 @@ flat effect bonus, then Broken. Broken multiplies the result by `2.45`.
 Tailwind, Shatter, Conductive, Detonate, and Smite are flat bonuses.
 `BattleConfig.SPELL_ATTACK_FACTOR` (`0.40`) is kept for debug; live spells use
 the role coefficient. Direct status damage uses its configured base amount and
-Broken, and bypasses Shield when `DOT_IGNORES_SHIELD` is enabled. The default
-Other Multiplier is 100%; the spell tiers are Low 20%, Medium 45%, and High
-90%. Terrain kits use Low 10%, Medium 25%, and High 45%. Enemy weaknesses
+Broken, and bypasses Shield when `DOT_IGNORES_SHIELD` is enabled. The spell
+other-multiplier is 100%. Terrain kits use Low 10%, Medium 25%, and High 45%. Enemy weaknesses
 apply a 175% multiplier, strengths apply 65%, and unmatched elements use 100%.
 Chill is not a damage modifier; it reduces effective Speed in
 `turn_order_system.gd`.
