@@ -36,7 +36,7 @@ static func roll_treasure_reward() -> Dictionary:
 		r["amount"] = 2
 		return r
 
-static func _get_random_reward(type: RewardType) -> Dictionary:
+static func _get_random_reward(type: RewardType, filter_value: String = "") -> Dictionary:
 	var pool = []
 	var filter_owned = not RunState.is_debug
 	match type:
@@ -46,6 +46,9 @@ static func _get_random_reward(type: RewardType) -> Dictionary:
 				pool = pool.filter(func(f: FragmentDefinition): return not RunState.owns_fragment(f.id))
 		RewardType.SPELL:
 			pool = _get_spell_pool()
+			if filter_value != "":
+				var target_element = _string_to_element(filter_value)
+				pool = pool.filter(func(s: SpellDefinition): return s.primary_element() == target_element)
 			if filter_owned:
 				pool = pool.filter(func(s: SpellDefinition): return not RunState.owns_spell(s.id))
 		RewardType.EQUIPMENT:
@@ -58,6 +61,16 @@ static func _get_random_reward(type: RewardType) -> Dictionary:
 		return {"type": RewardType.GOLD, "amount": 100}
 	var res = pool.pick_random()
 	return {"type": type, "resource": res, "amount": 1}
+
+static func _string_to_element(s: String) -> int:
+	match s.to_lower():
+		"fire": return Elements.Element.FIRE
+		"ice": return Elements.Element.ICE
+		"earth": return Elements.Element.EARTH
+		"wind": return Elements.Element.WIND
+		"lightning": return Elements.Element.LIGHTNING
+		"dark": return Elements.Element.DARK
+		_: return Elements.Element.NONE
 
 static func grant_reward(reward: Dictionary) -> bool:
 	match reward["type"]:

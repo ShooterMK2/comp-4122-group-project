@@ -100,8 +100,6 @@ func _ready() -> void:
 	_artifact_scene.visible = false
 	add_child(_artifact_scene)
 	ScreenTransition.fade_in()
-	print("=== 回到地圖了，current_layer 是: ", RunState.current_layer)
-	print("=== 12_0 是否已清理: ", "12_0" in RunState.cleared_nodes)
 	if RunState.current_layer == -1 and RunState.seen_events.is_empty():
 		call_deferred("_handle_intro_sequence")
 	if RunState.current_layer == 8:
@@ -628,11 +626,40 @@ func _apply_effects(effects: Array) -> bool:
 				RunState.add_xp(value)
 				_show_notification("+%d XP" % value, Color.CYAN)
 			"fragment":
-				# Placeholder
-				_show_notification("+Random Fragment (WIP)", Color.MAGENTA)
+				var reward = RewardHelper._get_random_reward(RewardHelper.RewardType.FRAGMENT)
+				if reward.has("resource"):
+					var success = RunState.grant_fragment(reward["resource"]) == ""
+					if success:
+						_show_notification("+%s Fragment" % reward["resource"].display_name, Color.MAGENTA)
+					else:
+						_show_notification("+Random Fragment (Already Owned)", Color.GRAY)
 			"spell":
-				# Placeholder
-				_show_notification("+%s Spell (WIP)" % value, Color.MAGENTA)
+				var spell_value = str(value).to_lower()
+				var filter_elem = "" if spell_value == "random" or spell_value == "" else spell_value
+				var reward = RewardHelper._get_random_reward(RewardHelper.RewardType.SPELL, filter_elem)
+				if reward["type"] == RewardHelper.RewardType.SPELL:
+					var res = reward["resource"]
+					var success = RunState.grant_spell(res)
+					if success:
+						_show_notification("+%s Spell" % res.display_name, Color.MAGENTA)
+					else:
+						_show_notification("+Spell (Already Owned)", Color.GRAY)
+				else:
+					RunState.add_gold(reward["amount"])
+					_show_notification("+%d Gold (No Spell Found)" % reward["amount"], Color.GOLD)
+			"equipment":
+				var reward = RewardHelper._get_random_reward(RewardHelper.RewardType.EQUIPMENT)
+				if reward.has("resource"):
+					var success = RunState.grant_equipment(reward["resource"])
+					if success:
+						_show_notification("+%s" % reward["resource"].display_name, Color.ORANGE)
+					else:
+						_show_notification("+Equipment (Already Owned)", Color.GRAY)
+			"consumable":
+				var reward = RewardHelper._get_random_reward(RewardHelper.RewardType.CONSUMABLE)
+				if reward.has("resource"):
+					RunState.grant_consumable(reward["resource"], 1)
+					_show_notification("+%s" % reward["resource"].display_name, Color.LIGHT_GREEN)
 			"battle":
 				battle_triggered = true
 				var battle_kind := str(value)
@@ -754,8 +781,10 @@ func _show_notification(text: String, color: Color = Color.WHITE) -> void:
 	tween.set_parallel(true)
 	tween.tween_property(label, "position:y", label.position.y - 50, 3).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(label, "modulate:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
-	await tween.finished
-	if label != null: label.queue_free()
+	tween.finished.connect(func():
+		if is_instance_valid(label):
+			label.queue_free()
+	)
 
 func _clear_notifications() -> void:
 	for child in notif_container.get_children():

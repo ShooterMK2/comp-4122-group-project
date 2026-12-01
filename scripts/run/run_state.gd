@@ -367,6 +367,16 @@ func grant_spell(spell: SpellDefinition) -> bool:
 	changed.emit()
 	return true
 
+func grant_fragment(frag: FragmentDefinition) -> String:
+	if frag == null:
+		return "No fragment."
+	if _fragments.has(frag.id):
+		return "Fragment already owned."
+	_fragments[frag.id] = frag
+	_fragment_acquired[frag.id] = _next_acquire_seq()
+	changed.emit()
+	return ""
+
 func grant_equipment(eq: EquipmentDefinition) -> bool:
 	if _items.has(eq.id):
 		if not is_debug:
