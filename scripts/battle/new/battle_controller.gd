@@ -21,6 +21,7 @@ const EXPLORATION_SCENE := "res://scenes/exploration/exploration_scene.tscn"
 @onready var _console: LogConsole = %LogConsole
 @onready var _deadlock: n_DeadlockOverlay = %DeadlockOverlay
 
+var SpellMatcher := preload("res://scripts/battle/systems/spell_matcher.gd")
 var _session: BattleSession
 var _flow := BattleFlow.new()
 var _selected_fragment := -1
@@ -32,6 +33,7 @@ var _level_up_modal: CanvasLayer
 
 var _manual_selection: Array[Vector2i] = []
 var _manual_choice := 0            # which matching spell Tab / wheel selected (0 = strongest)
+var _dragging := false
 var _last_press_cell := Vector2i(-1, -1)
 var _last_press_ms := 0
 var _ignore_drag := false
@@ -48,11 +50,13 @@ func _ready() -> void:
 		start(encounter)
 	ScreenTransition.fade_in()
 
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.keycode == KEY_K:
 		_debug_kill_all_enemies()
 		return
-		
+
+
 func _debug_kill_all_enemies() -> void:
 	if _session == null or _session.state.over:
 		return
@@ -61,6 +65,7 @@ func _debug_kill_all_enemies() -> void:
 	_refresh_all()
 	if _session.state.all_enemies_dead():
 		_conclude(true)
+
 
 func start_from_run() -> void:
 	start(BattleSetup.pending_encounter_definition())
@@ -78,6 +83,7 @@ func start(p_encounter: EncounterDefinition) -> void:
 	_session.log_line.connect(_on_log_line)
 	_battlefield.setup(_session.state)
 	_io.board_view.bind(_session.board, _session.deck.fragment_at)
+	_io.board_view.placeable = _session.can_place_over_plan
 	_connect_signals()
 	_refresh_all()
 	_advance()
@@ -107,6 +113,11 @@ func _connect_signals() -> void:
 # Tab / mouse wheel cycles through the spells that fit the current manual selection.
 # Uses _input because Tab is otherwise consumed by focus navigation.
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
+			and not event.pressed and _dragging:
+		_dragging = false
+		if _started:
+			_refresh_board()
 	if not _started or not _manual_ok() or _manual_selection.is_empty():
 		return
 	var step := 0
@@ -120,7 +131,7 @@ func _input(event: InputEvent) -> void:
 			step = 1
 	if step == 0:
 		return
-	var hits := _session.selection_matches(_manual_selection)
+	var hits: Array = _session.selection_matches(_manual_selection)
 	if hits.size() < 2:
 		return
 	_manual_choice = posmod(_manual_choice + step, hits.size())
@@ -170,9 +181,7 @@ func _advance() -> void:
 
 
 func _begin_player_turn() -> void:
-	if not _session.begin_player_turn():
-		_finish_player_turn()
-		return
+	_session.begin_player_turn()
 	_selected_fragment = -1
 	_selected_spell = null
 	_inspect_player = false
@@ -302,6 +311,8 @@ func _on_cell_clicked(anchor: Vector2i) -> void:
 func _place(index: int, anchor: Vector2i) -> void:
 	if not _flow.can_place():
 		return
+	# Selection already valid: commit it first so its cells are free.
+	_commit_manual_selection()
 	var fragment := _session.deck.fragment_at(index)
 	var tiles := fragment.cells.size() if fragment != null else 0
 	var error := _session.place_fragment(index, anchor)
@@ -309,10 +320,21 @@ func _place(index: int, anchor: Vector2i) -> void:
 		_io.set_hint(error)
 		return
 	_selected_fragment = -1
-	_manual_selection.clear()
-	_manual_choice = 0
+	# Selection completed by the new tiles: commit it now.
+	_commit_manual_selection()
 	_io.set_hint("Placed %d tiles." % tiles)
 	_refresh_all.call_deferred()
+
+
+func _commit_manual_selection() -> void:
+	if _manual_selection.is_empty():
+		return
+	var matches := _valid_manual_matches()
+	if matches.is_empty():
+		return
+	_session.commit_manual_match(_session.pick(matches, _manual_choice))
+	_manual_selection.clear()
+	_manual_choice = 0
 
 
 # ---------- chanting input: manual selection ----------
@@ -329,6 +351,15 @@ func _on_manual_press(anchor: Vector2i, _is_double: bool) -> void:
 	var is_double := anchor == _last_press_cell and now - _last_press_ms < 400
 	_last_press_cell = anchor
 	_last_press_ms = now
+	if _session.board.is_empty(anchor):
+		_ignore_drag = true
+		_last_press_cell = Vector2i(-1, -1)
+		if not _manual_selection.is_empty():
+			_manual_selection.clear()
+			_manual_choice = 0
+			_io.set_hint("Selection cleared.")
+			_refresh_board()
+		return
 	if _session.is_reserved(anchor):
 		_session.unreserve_at(anchor)
 		_ignore_drag = true
@@ -338,14 +369,47 @@ func _on_manual_press(anchor: Vector2i, _is_double: bool) -> void:
 		return
 	if is_double:
 		_last_press_cell = Vector2i(-1, -1)
+		if _valid_manual_matches().is_empty() and _session.commit_plan_at(anchor):
+			for i in range(_manual_selection.size() - 1, -1, -1):
+				if _session.board.is_empty(_manual_selection[i]):
+					_manual_selection.remove_at(i)
+			_manual_choice = 0
+			_io.set_hint("Locked.")
+			_refresh_all()
+			return
 		_lock_selection()
 		return
+	_dragging = true
 	_add_to_selection(anchor)
-
 
 func _on_manual_drag(anchor: Vector2i) -> void:
 	if _manual_ok() and not _ignore_drag:
 		_add_to_selection(anchor)
+
+
+func _valid_manual_matches() -> Array[Dictionary]:
+	if _manual_selection.is_empty():
+		return []
+	return SpellMatcher.match_selection(_session.board, _manual_selection, _session.spells)
+
+
+func _strongest_match(matches: Array[Dictionary]) -> Dictionary:
+	var best: Dictionary = {}
+	var best_damage := -1
+	for m in matches:
+		var dmg := _match_damage(m)
+		if dmg > best_damage:
+			best_damage = dmg
+			best = m
+	return best
+
+
+func _match_damage(m: Dictionary) -> int:
+	var q := QueuedSpell.new(m["spell"], [], m["special_tiles"])
+	var one: Array[QueuedSpell] = [q]
+	var preview := SpellResolver.preview(one, 0, _session.state)
+	var damages: Array = preview["spell_damages"]
+	return int(damages[0]) if not damages.is_empty() else 0
 
 
 # Right-click: unlock > drop from selection > disable auto match > restore > clear selection.
@@ -367,6 +431,9 @@ func _on_manual_remove(anchor: Vector2i) -> void:
 
 
 func _add_to_selection(anchor: Vector2i) -> void:
+	if _session.board.is_empty(anchor) or _session.is_reserved(anchor) \
+			or _manual_selection.has(anchor):
+		return
 	if _session.is_reserved(anchor) or _manual_selection.has(anchor):
 		return
 	_manual_selection.append(anchor)
@@ -376,7 +443,7 @@ func _add_to_selection(anchor: Vector2i) -> void:
 
 
 func _describe_selection() -> void:
-	var hits := _session.selection_matches(_manual_selection)
+	var hits: Array = _session.selection_matches(_manual_selection)
 	if hits.is_empty():
 		_io.set_hint("Selection: %d cells (not a spell yet)." % _manual_selection.size())
 		return
@@ -389,16 +456,15 @@ func _describe_selection() -> void:
 
 
 func _lock_selection() -> void:
-	var error := _session.reserve_selection(_manual_selection, _manual_choice)
-	if not error.is_empty():
-		_io.set_hint(error)
+	var matches := _valid_manual_matches()
+	if matches.is_empty():
+		_io.set_hint("No valid match in selection.")
 		_refresh_board()
 		return
-	var locked: Dictionary = _session.reserved.back()
-	var spell: SpellDefinition = locked["spell"]
+	var chosen := _strongest_match(matches)
+	_session.commit_manual_match(chosen)
 	_manual_selection.clear()
 	_manual_choice = 0
-	_io.set_hint("Locked %s. Click it to unlock, or CAST." % spell.display_name)
 	_refresh_board()
 
 
@@ -406,7 +472,9 @@ func _on_cast_pressed() -> void:
 	if not _flow.can_start_casting():
 		return
 	if not _manual_selection.is_empty():
-		_session.reserve_selection(_manual_selection, _manual_choice)
+		var matches := _valid_manual_matches()
+		if not matches.is_empty():
+			_session.commit_manual_match(_strongest_match(matches))
 	_manual_selection.clear()
 	_manual_choice = 0
 	_session.start_casting()
@@ -545,13 +613,13 @@ func _refresh_all() -> void:
 func _refresh_board() -> void:
 	var outlined: Dictionary = _session.outlined.duplicate()
 	if not _manual_selection.is_empty():
-		var hits := _session.selection_matches(_manual_selection)
-		var col := Color(1.0, 0.35, 0.35)
+		var hits: Array = _session.selection_matches(_manual_selection)
+		var col := Color.WHITE if _dragging else Color(1.0, 0.35, 0.75)
 		if not hits.is_empty():
-			col = BattleSession.element_color(_session.pick(hits, _manual_choice)["spell"])
+			col = _element_color(_session.pick(hits, _manual_choice)["spell"])
 		for p in _manual_selection:
 			outlined[p] = col
-	var best := _session.strongest_match()
+	var best: Dictionary = _session.strongest_match()
 	var star := Vector2i(-1, -1)
 	var tip := ""
 	if not best.is_empty():
@@ -568,6 +636,24 @@ func _refresh_board() -> void:
 	_io.board_view.refresh()
 
 
+func _element_color(spell: SpellDefinition) -> Color:
+	match spell.primary_element():
+		Elements.Element.FIRE:
+			return Color(1.0, 0.4, 0.3)
+		Elements.Element.ICE:
+			return Color(0.4, 0.8, 1.0)
+		Elements.Element.EARTH:
+			return Color(0.6, 0.8, 0.3)
+		Elements.Element.WIND:
+			return Color(0.5, 1.0, 0.7)
+		Elements.Element.LIGHTNING:
+			return Color(1.0, 0.9, 0.3)
+		Elements.Element.DARK:
+			return Color(0.6, 0.4, 0.8)
+		_:
+			return Color.WHITE
+
+
 func _refresh_hand() -> void:
 	_io.hand_view.show_hand(_session.deck.hand, _selected_fragment)
 
@@ -575,7 +661,7 @@ func _refresh_hand() -> void:
 func _refresh_spells() -> void:
 	var mode := SpellZone.Mode.CASTING if _flow.phase == BattleFlow.Phase.CASTING \
 			else SpellZone.Mode.CHANTING
-	var best := _session.strongest_match()
+	var best: Dictionary = _session.strongest_match()
 	var entries: Array[Dictionary] = []
 	for definition in _session.spells:
 		var first := _session.first_queued(definition)

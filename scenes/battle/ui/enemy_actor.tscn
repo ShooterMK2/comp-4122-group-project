@@ -30,8 +30,8 @@ bg_color = Color(1, 0, 0, 1)
 custom_minimum_size = Vector2(128, 256)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 128.0
-offset_bottom = 256.0
+offset_right = 256.0
+offset_bottom = 512.0
 script = ExtResource("1_p18a1")
 
 [node name="Placeholder" type="ColorRect" parent="." unique_id=714206889]
@@ -77,7 +77,8 @@ custom_minimum_size = Vector2(64, 0)
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
-offset_top = -25.0
+offset_top = -15.0
+offset_bottom = 55.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 1
@@ -86,6 +87,7 @@ theme_override_constants/separation = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme = ExtResource("2_theme")
+theme_override_font_sizes/font_size = 32
 text = "Placeholder"
 label_settings = SubResource("LabelSettings_name")
 horizontal_alignment = 1
@@ -140,7 +142,7 @@ vertical_alignment = 1
 
 [node name="StatusRow" type="HFlowContainer" parent="SpriteWarpper/SpriteSlot/SpriteUI" unique_id=1987979848]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 16)
 custom_maximum_size = Vector2(-1, 48)
 layout_mode = 2
 mouse_filter = 2

@@ -21,7 +21,7 @@ var _cells: Array = []
 var _hover_key := ""
 var _dragging := false
 var _last_drag := Vector2i(-1, -1)
-
+var placeable := Callable()
 
 func bind(p_board: CastingBoardModel, p_lookup: Callable) -> void:
 	board = p_board
@@ -93,7 +93,8 @@ func _can_drop(anchor: Vector2i, data: Variant) -> bool:
 	var frag: FragmentData = fragment_lookup.call(idx)
 	if frag == null:
 		return false
-	var ok := board.can_place(frag, anchor)
+	var ok: bool = placeable.call(frag, anchor) if placeable.is_valid() \
+			else board.can_place(frag, anchor)
 	var key := "%d,%d,%d" % [idx, anchor.x, anchor.y]
 	if key != _hover_key:
 		_hover_key = key

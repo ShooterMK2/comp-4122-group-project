@@ -3,8 +3,7 @@ extends Control
 # Battlefield body of the player. Shows art only: HP, charge and status live in PlayerPanel.
 # Call setup() after the actor has been added to the tree.
 
-@export var max_scale := 1.0    # TUNABLE: 1.0 = never enlarge the art, only shrink it to fit
-
+@export var max_scale := 1.5 
 @onready var _slot: Control = $SpriteWrapper/SpriteSlot
 @onready var _fit: Node2D = $SpriteWrapper/SpriteSlot/Fit
 @onready var _sprite: AnimatedSprite2D = %Sprite

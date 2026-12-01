@@ -1,30 +1,31 @@
 class_name BattleSession
 extends RefCounted
-# All battle rules for one fight, with no nodes and no UI. The controller calls these methods
-# after checking BattleFlow, and redraws afterwards. Methods that can be refused return an
-# error text ("" = success).
+# All battle rules for one fight, with no nodes and no UI.
+# Chanting model: matches that already exist on the board are "planned" (bright frames).
+# They are committed (queued + cleared) when you lock one, place a fragment onto one,
+# or press CAST.
 
 signal log_line(kind: String, text: String)
 
 const ULTIMATE_MIN_CHARGE := 100.0   # must equal the literal in UltimateResolver.charge_ratio
 const STAT_NAMES := ["ATK", "DEF", "SPD"]
+const REJECTED_COLOR := Color(0.55, 0.55, 0.55)
+const _Matcher := preload("res://scripts/battle/systems/spell_matcher.gd")
 
-var SpellMatcher := preload("res://scripts/battle/systems/spell_matcher.gd")
 var state: BattleState
 var board := CastingBoardModel.new()
 var deck: TurnDeck
 var spells: Array[SpellDefinition] = []
 var queue: Array[QueuedSpell] = []
-var outlined: Dictionary = {}          # cell -> colour, the matched cells shown on the board
-var ghosts: Dictionary = {}            # cell -> element of those cells
+var outlined: Dictionary = {}          # cell -> colour: committed frames + planned frames
+var ghosts: Dictionary = {}            # cell -> element of cleared cells
 var placed_this_turn := 0
 var spell_damage_total := 0
 var basic_damage_total := 0
-
-var pending_matches: Array[Dictionary] = []   # live auto plan (strongest first)
-var reserved: Array[Dictionary] = []          # matches the player locked by hand
-var rejected: Dictionary = {}                 # match key -> true, auto matches the player disabled
-var _score_cache: Dictionary = {}             # match key -> projected damage (one pass only)
+var plan: Array[Dictionary] = []       # planned matches; each has "rejected": bool
+var reserved: Array[Dictionary] = []   # unused now (locking commits immediately); kept for callers
+var _rejected: Dictionary = {}
+var _committed_frames: Dictionary = {}
 
 
 func _init(p_state: BattleState, p_draw: FragmentDeckDraw, p_spells: Array[SpellDefinition]) -> void:
@@ -59,7 +60,6 @@ func run_enemy_turn(actor: int) -> String:
 	return text
 
 
-## Call after the skill banner finishes so the turn bar advances with the action.
 func complete_enemy_turn(actor: int) -> void:
 	TurnOrderSystem.finish_action(state, actor)
 
@@ -76,18 +76,12 @@ func intent_text(index: int) -> String:
 	return str(intent.get("name", "Idle"))
 
 
-## false = Shock skipped the action. The controller still runs end-of-turn effects.
-func begin_player_turn() -> bool:
+func begin_player_turn() -> void:
 	state.ultimate_active = false
-	state.player.set_damage_output_multiplier(state.player.base_damage_output_multiplier)
+	state.player.set_damage_output_multiplier(1.0)
 	board.advance_special_tiles()
-	state.player.advance_stat_timers()
 	state.ensure_valid_target()
 	say("round", "--- Your turn (round %d) ---" % state.turn)
-	if SkillResolver.should_shock_skip(state.player):
-		say("system", "You are Shocked and fail to act.")
-		placed_this_turn = 0
-		return false
 	var tiles := board.spawn_special_tiles()
 	if not tiles.is_empty():
 		var names: Array[String] = []
@@ -102,9 +96,10 @@ func begin_player_turn() -> bool:
 	placed_this_turn = 0
 	spell_damage_total = 0
 	basic_damage_total = 0
-	_reset_marks()
-	_highlight_matches()
-	return true
+	_rejected.clear()
+	_committed_frames.clear()
+	ghosts.clear()
+	refresh_plan()
 
 
 func finish_player_turn(lines: Array[String] = []) -> void:
@@ -113,242 +108,230 @@ func finish_player_turn(lines: Array[String] = []) -> void:
 	TurnOrderSystem.finish_action(state, TurnOrderSystem.PLAYER)
 	deck.end_turn()
 	queue.clear()
-	_reset_marks()
+	_clear_visuals()
 
 
-func _reset_marks() -> void:
-	outlined.clear()
-	ghosts.clear()
-	pending_matches.clear()
-	reserved.clear()
-	rejected.clear()
-	_score_cache.clear()
+# ---------- chanting: placing ----------
+
+# True if the fragment fits, treating the cells of planned (enabled) matches as free,
+# because placing there commits that match first.
+func can_place_over_plan(f: FragmentData, anchor: Vector2i) -> bool:
+	var planned := _planned_cells()
+	for c in f.cells:
+		var p: Vector2i = anchor + c
+		if not board.in_bounds(p) or board.is_locked(p):
+			return false
+		if not board.is_empty(p) and not planned.has(p):
+			return false
+	return true
 
 
-# ---------- chanting: fragments and matching ----------
-
-# Places the fragment and refreshes the live match highlights. Nothing is committed here.
 func place_fragment(index: int, anchor: Vector2i) -> String:
 	var fragment := deck.fragment_at(index)
 	if fragment == null:
 		return "Select a fragment first."
+	if not can_place_over_plan(fragment, anchor):
+		return "Can't place there."
+	_committed_frames.clear()
+	ghosts.clear()
+	_commit_plan_overlapping(fragment, anchor)
 	if not board.place(fragment, anchor):
+		refresh_plan()
 		return "Can't place there."
 	deck.play(index)
 	placed_this_turn += fragment.cells.size()
-	ghosts.clear()
-	_highlight_matches()
+	refresh_plan()
 	return ""
 
 
-static func element_color(spell: SpellDefinition) -> Color:
-	return Color.from_hsv(fmod(float(spell.primary_element()) * 0.13, 1.0), 0.75, 1.0)
+func _planned_cells() -> Dictionary:
+	var cells := {}
+	for entry in plan:
+		if entry["rejected"]:
+			continue
+		for p in entry["cells"]:
+			cells[p] = true
+	return cells
 
 
-func is_reserved(p: Vector2i) -> bool:
-	for hit in reserved:
-		if (hit["cells"] as Array).has(p):
-			return true
-	return false
+# Placing onto a planned match counts as locking it: commit it, then place.
+func _commit_plan_overlapping(f: FragmentData, anchor: Vector2i) -> void:
+	var target := {}
+	for c in f.cells:
+		target[anchor + c] = true
+	var to_commit: Array[Dictionary] = []
+	for entry in plan:
+		if entry["rejected"]:
+			continue
+		for p in entry["cells"]:
+			if target.has(p):
+				to_commit.append(entry)
+				break
+	for entry in to_commit:
+		_commit_match(entry, queue.size())
 
 
-func reserved_cells() -> Dictionary:
-	var out := {}
-	for hit in reserved:
-		for p in hit["cells"]:
-			out[p] = true
-	return out
+# ---------- chanting: planning ----------
 
-
-func selection_matches(cells: Array[Vector2i]) -> Array[Dictionary]:
-	return SpellMatcher.match_selection(board, cells, spells)
-
-
-# choice: which of the matching spells to lock (0 = strongest, wraps around).
-func reserve_selection(cells: Array[Vector2i], choice: int = 0) -> String:
-	if cells.is_empty():
-		return "Select some cells first."
-	for p in cells:
-		if is_reserved(p):
-			return "Part of that is already locked."
-	var hits := selection_matches(cells)
-	if hits.is_empty():
-		return "That shape is not a valid spell."
-	_score_cache.clear()
-	reserved.append(pick(hits, choice))
-	_highlight_matches()
-	return ""
-
-
-func unreserve_at(p: Vector2i) -> bool:
-	for i in reserved.size():
-		if (reserved[i]["cells"] as Array).has(p):
-			reserved.remove_at(i)
-			_highlight_matches()
-			return true
-	return false
-
-
-func _match_key(hit: Dictionary) -> String:
-	var cs: Array = (hit["cells"] as Array).duplicate()
-	cs.sort()
-	return "%d:%s" % [spells.find(hit["spell"]), str(cs)]
-
-
-func reject_at(p: Vector2i) -> bool:
-	for hit in pending_matches:
-		if (hit["cells"] as Array).has(p):
-			rejected[_match_key(hit)] = true
-			_highlight_matches()
-			return true
-	return false
-
-
-func restore_rejected_at(p: Vector2i) -> bool:
-	for hit in SpellMatcher.find_matches(board, spells):
-		var key := _match_key(hit)
-		if rejected.has(key) and (hit["cells"] as Array).has(p):
-			rejected.erase(key)
-			_highlight_matches()
-			return true
-	return false
-
-
-func _overlaps(cells: Array, taken: Dictionary) -> bool:
-	for p in cells:
-		if taken.has(p):
-			return true
-	return false
-
-
-# Always-on: recomputes the casting plan from the current board. Locked groups keep their
-# frame (the grid dims them), free auto matches are bright, disabled ones are grey.
-func _highlight_matches() -> void:
-	_score_cache.clear()
-	outlined.clear()
-	pending_matches.clear()
-	var taken := reserved_cells()
-	for hit in reserved:
-		var locked_col := element_color(hit["spell"])
-		for p in hit["cells"]:
-			outlined[p] = locked_col
-	var all_hits: Array = SpellMatcher.find_matches(board, spells)
-	var candidates: Array = all_hits.filter(func(h):
-		return not _overlaps(h["cells"], taken) and not rejected.has(_match_key(h)))
-	while not candidates.is_empty():
-		var best := _best_match(candidates)
-		pending_matches.append(best)
-		var col := element_color(best["spell"])
-		for p in best["cells"]:
-			taken[p] = true
-			outlined[p] = col
-		candidates = candidates.filter(func(h): return not _overlaps(h["cells"], taken))
-	for h in all_hits:
-		if rejected.has(_match_key(h)):
-			for p in h["cells"]:
-				if not outlined.has(p):
-					outlined[p] = Color(0.5, 0.5, 0.5)
-
-
-# Re-rank after something the ranking depends on changed (for example the target).
+# Rebuilds the planned matches: strongest first, no overlapping cells.
 func refresh_plan() -> void:
-	_highlight_matches()
+	plan.clear()
+	var hits: Array = _Matcher.find_matches(board, spells)
+	hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a) > _rank(b))
+	var used := {}
+	for hit: Dictionary in hits:
+		var clash := false
+		for p in hit["cells"]:
+			if used.has(p):
+				clash = true
+				break
+		if clash:
+			continue
+		for p in hit["cells"]:
+			used[p] = true
+		var entry: Dictionary = hit.duplicate()
+		entry["rejected"] = _rejected.has(_key(hit))
+		plan.append(entry)
+	_rebuild_outlined()
 
 
-# ---------- ranking (SpellResolver.preview) ----------
+func _rank(hit: Dictionary) -> Array:
+	var spell: SpellDefinition = hit["spell"]
+	return [spell.base_damage, (hit["cells"] as Array).size(), -spells.find(spell)]
 
-# Projected damage of one match against the current target.
-func _projected_damage(hit: Dictionary) -> int:
-	var key := _match_key(hit)
-	if _score_cache.has(key):
-		return _score_cache[key]
-	var element_list: Array[int] = []
-	for e in hit["elements"]:
-		element_list.append(e)
-	var special_list: Array[int] = []
-	for t in hit["special_tiles"]:
-		special_list.append(t)
-	var one: Array[QueuedSpell] = [QueuedSpell.new(hit["spell"], element_list, special_list)]
-	var result := SpellResolver.preview(one, 0, state)
-	var damages: Array = result["spell_damages"]
-	var dmg := int(damages[0]) if not damages.is_empty() else 0
-	_score_cache[key] = dmg
-	return dmg
+
+func _key(hit: Dictionary) -> String:
+	var top := Vector2i(9999, 9999)
+	for p: Vector2i in hit["cells"]:
+		if p.y < top.y or (p.y == top.y and p.x < top.x):
+			top = p
+	return "%s@%d,%d" % [(hit["spell"] as SpellDefinition).id, top.x, top.y]
+
+
+func _rebuild_outlined() -> void:
+	outlined = _committed_frames.duplicate()
+	for entry in plan:
+		var col: Color = REJECTED_COLOR if entry["rejected"] else element_color(entry["spell"])
+		for p in entry["cells"]:
+			outlined[p] = col
+
+
+func strongest_match() -> Dictionary:
+	var best: Dictionary = {}
+	var best_damage := -1
+	for entry in plan:
+		if entry["rejected"]:
+			continue
+		var dmg := match_damage(entry)
+		if dmg > best_damage:
+			best_damage = dmg
+			best = entry
+	return best
+
+
+func pending_projected(definition: SpellDefinition) -> int:
+	for entry in plan:
+		if not entry["rejected"] and entry["spell"] == definition:
+			return match_damage(entry)
+	return -1
 
 
 func match_damage(hit: Dictionary) -> int:
-	return _projected_damage(hit)
+	var q := QueuedSpell.new(hit["spell"], [], hit["special_tiles"])
+	var one: Array[QueuedSpell] = [q]
+	var preview := SpellResolver.preview(one, 0, state)
+	var damages: Array = preview["spell_damages"]
+	return int(damages[0]) if not damages.is_empty() else 0
 
 
-# Ranking: projected damage, then most tiles, then base damage, then earlier in the list.
-func _rank_key(hit: Dictionary) -> Array:
-	var spell: SpellDefinition = hit["spell"]
-	return [_projected_damage(hit), (hit["cells"] as Array).size(),
-			spell.base_damage, -spells.find(spell)]
+# Right-click on a planned frame disables it; right-click again restores it.
+func reject_at(anchor: Vector2i) -> bool:
+	for entry in plan:
+		if not entry["rejected"] and (entry["cells"] as Array).has(anchor):
+			_rejected[_key(entry)] = true
+			refresh_plan()
+			return true
+	return false
 
 
-func _best_match(choices: Array) -> Dictionary:
-	var best: Dictionary = {}
-	var best_key: Array = []
-	for hit: Dictionary in choices:
-		var key := _rank_key(hit)
-		if best.is_empty() or key > best_key:
-			best = hit
-			best_key = key
-	return best
+func restore_rejected_at(anchor: Vector2i) -> bool:
+	for entry in plan:
+		if entry["rejected"] and (entry["cells"] as Array).has(anchor):
+			_rejected.erase(_key(entry))
+			refresh_plan()
+			return true
+	return false
 
 
-func best_of(hits: Array) -> Dictionary:
-	return _best_match(hits)
+# ---------- chanting: manual selection ----------
 
-
-# All matches, strongest first. Used by the Tab / wheel chooser.
-func ranked(hits: Array) -> Array:
-	var out: Array = hits.duplicate()
-	out.sort_custom(func(a, b): return _rank_key(a) > _rank_key(b))
+# Spells whose pattern is exactly the selected cells, strongest first.
+func selection_matches(selection: Array) -> Array:
+	var out: Array = []
+	if selection.is_empty():
+		return out
+	var want := {}
+	for p in selection:
+		want[p] = true
+	for hit: Dictionary in _Matcher.find_matches(board, spells):
+		var cells: Array = hit["cells"]
+		if cells.size() != want.size():
+			continue
+		var same := true
+		for p in cells:
+			if not want.has(p):
+				same = false
+				break
+		if same:
+			out.append(hit)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return match_damage(a) > match_damage(b))
 	return out
 
 
-# The choice-th strongest match (wraps around).
 func pick(hits: Array, choice: int) -> Dictionary:
 	if hits.is_empty():
 		return {}
-	var r := ranked(hits)
-	return r[posmod(choice, r.size())]
+	return hits[posmod(choice, hits.size())]
 
 
-# ---------- strongest-spell marker ----------
+# Locks a match immediately: queues the spell and clears its cells.
+func commit_manual_match(hit: Dictionary) -> void:
+	if hit.is_empty():
+		return
+	_commit_match(hit, queue.size())
+	refresh_plan()
 
-# Strongest of everything planned (locked + auto). {} if nothing deals damage.
-func strongest_match() -> Dictionary:
-	var all: Array = reserved.duplicate()
-	all.append_array(pending_matches)
-	if all.is_empty():
-		return {}
-	var best := _best_match(all)
-	return best if _projected_damage(best) > 0 else {}
-
-
-# Projected damage for a spell's best planned match; -1 if it has none.
-func pending_projected(definition: SpellDefinition) -> int:
-	var best := -1
-	var all: Array = reserved.duplicate()
-	all.append_array(pending_matches)
-	for hit in all:
-		if hit["spell"] == definition:
-			best = maxi(best, _projected_damage(hit))
-	return best
+func commit_plan_at(anchor: Vector2i) -> bool:
+	for entry in plan:
+		if not entry["rejected"] and (entry["cells"] as Array).has(anchor):
+			_commit_match(entry, queue.size())
+			refresh_plan()
+			return true
+	return false
 
 
-# ---------- committing ----------
+# Locking commits at once, so nothing is ever held in a reserved state.
+func reserved_cells() -> Dictionary:
+	return {}
 
-func _commit_match(hit: Dictionary, _match_index: int) -> void:
-	var color := element_color(hit["spell"])
+
+func is_reserved(_p: Vector2i) -> bool:
+	return false
+
+
+func unreserve_at(_p: Vector2i) -> bool:
+	return false
+
+
+func _commit_match(hit: Dictionary, match_index: int) -> void:
+	var spell: SpellDefinition = hit["spell"]
+	var color := element_color(spell)
 	var cells: Array = hit["cells"]
 	var elements: Array = hit["elements"]
 	var special: Array = hit["special_tiles"]
 	for i in cells.size():
-		outlined[cells[i]] = color
+		_committed_frames[cells[i]] = color
 		ghosts[cells[i]] = elements[i]
 	board.clear_cells(cells)
 	var element_list: Array[int] = []
@@ -357,7 +340,6 @@ func _commit_match(hit: Dictionary, _match_index: int) -> void:
 	var special_list: Array[int] = []
 	for t in special:
 		special_list.append(t)
-	var spell: SpellDefinition = hit["spell"]
 	queue.append(QueuedSpell.new(spell, element_list, special_list))
 	for fx in spell.effects:
 		if fx.kind == SpellEffect.Kind.OVERLOAD:
@@ -365,6 +347,7 @@ func _commit_match(hit: Dictionary, _match_index: int) -> void:
 			state.overload_debt += fx.amount2
 			say("system", "Overload! Drew %d extra fragments, next turn -%d." % [fx.amount, fx.amount2])
 	say("player", "Formed %s." % spell.display_name)
+	_rebuild_outlined()
 
 
 func queued_count(definition: SpellDefinition) -> int:
@@ -389,25 +372,15 @@ func is_deadlocked() -> bool:
 
 # ---------- casting ----------
 
-# Commits your locked groups first, then the auto plan for the remaining cells.
+# Commits every enabled planned match, then starts casting.
 func start_casting() -> void:
-	_score_cache.clear()
-	_highlight_matches()
-	var auto_plan := pending_matches.duplicate()
-	var locked := reserved.duplicate()
-	outlined.clear()
-	ghosts.clear()
-	var n := 0
-	for hit in locked:
-		_commit_match(hit, n)
-		n += 1
-	for hit in auto_plan:
-		_commit_match(hit, n)
-		n += 1
-	reserved.clear()
-	rejected.clear()
-	pending_matches.clear()
-	_score_cache.clear()
+	var todo: Array[Dictionary] = plan.duplicate()
+	for entry in todo:
+		if not entry["rejected"]:
+			_commit_match(entry, queue.size())
+	plan.clear()
+	_rejected.clear()
+	_rebuild_outlined()
 	spell_damage_total = 0
 	basic_damage_total = 0
 	say("system", "Casting begins: %d spells built, %d tiles on the board." % [
@@ -416,7 +389,6 @@ func start_casting() -> void:
 
 # target_index: enemy slot, or -1 for the player (self-target spells only).
 func cast_queued(definition: SpellDefinition, target_index: int) -> String:
-	_score_cache.clear()
 	var queue_index := -1
 	for i in queue.size():
 		if queue[i].definition == definition:
@@ -502,7 +474,7 @@ func backlash() -> bool:
 	var ok := DeadlockResolver.backlash(state, board, lines)
 	say_lines(lines)
 	if ok:
-		_reset_marks()
+		_clear_visuals()
 	return ok
 
 
@@ -510,7 +482,35 @@ func fizzle() -> void:
 	var lines: Array[String] = []
 	DeadlockResolver.fizzle(board, lines)
 	say_lines(lines)
-	_reset_marks()
+	_clear_visuals()
+
+
+func _clear_visuals() -> void:
+	plan.clear()
+	_rejected.clear()
+	_committed_frames.clear()
+	ghosts.clear()
+	_rebuild_outlined()
+
+
+# ---------- colours ----------
+
+static func element_color(spell: SpellDefinition) -> Color:
+	match spell.primary_element():
+		Elements.Element.FIRE:
+			return Color(1.0, 0.4, 0.3)
+		Elements.Element.ICE:
+			return Color(0.4, 0.8, 1.0)
+		Elements.Element.EARTH:
+			return Color(0.6, 0.8, 0.3)
+		Elements.Element.WIND:
+			return Color(0.5, 1.0, 0.7)
+		Elements.Element.LIGHTNING:
+			return Color(1.0, 0.9, 0.3)
+		Elements.Element.DARK:
+			return Color(0.6, 0.4, 0.8)
+		_:
+			return Color.WHITE
 
 
 # ---------- log ----------

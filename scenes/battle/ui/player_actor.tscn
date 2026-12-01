@@ -15,7 +15,7 @@ animations = [{
 }]
 
 [node name="PlayerActor" type="Control" unique_id=940567581]
-custom_minimum_size = Vector2(64, 128)
+custom_minimum_size = Vector2(128, 256)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 64.0
@@ -24,7 +24,6 @@ mouse_filter = 2
 script = ExtResource("1_player")
 
 [node name="Placeholder" type="ColorRect" parent="." unique_id=437051137]
-visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -52,10 +51,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-alignment = 2
 
 [node name="SpriteSlot" type="Control" parent="SpriteWrapper" unique_id=470774579]
-custom_maximum_size = Vector2(64, 128)
+custom_maximum_size = Vector2(128, 256)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
