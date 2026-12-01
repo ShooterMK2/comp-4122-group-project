@@ -48,6 +48,19 @@ func _ready() -> void:
 		start(encounter)
 	ScreenTransition.fade_in()
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.keycode == KEY_K:
+		_debug_kill_all_enemies()
+		return
+		
+func _debug_kill_all_enemies() -> void:
+	if _session == null or _session.state.over:
+		return
+	for enemy in _session.state.enemies:
+		enemy.hp = 0
+	_refresh_all()
+	if _session.state.all_enemies_dead():
+		_conclude(true)
 
 func start_from_run() -> void:
 	start(BattleSetup.pending_encounter_definition())

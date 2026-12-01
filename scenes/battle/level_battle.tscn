@@ -17,7 +17,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_8gi1x")
-use_run_encounter = true
 
 [node name="Scene" type="Control" parent="." unique_id=269137693]
 custom_minimum_size = Vector2(1280, 360)

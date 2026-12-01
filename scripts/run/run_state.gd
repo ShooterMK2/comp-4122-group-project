@@ -353,16 +353,6 @@ func spend_gold(amount: int) -> bool:
 	return true
 
 # ---------- reward granting (for treasure/trade/events) ----------
-func grant_fragment(frag: FragmentDefinition) -> bool:
-	if _fragments.has(frag.id):
-		if not is_debug:
-			return false
-		return true
-	_fragments[frag.id] = frag
-	_fragment_acquired[frag.id] = _next_acquire_seq()
-	changed.emit()
-	return true
-
 func grant_spell(spell: SpellDefinition) -> bool:
 	if _spells.has(spell.id):
 		if not is_debug:
