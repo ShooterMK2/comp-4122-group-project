@@ -40,15 +40,22 @@ static func _spell(id: StringName, nm: String, rows: Array, base_damage: int,
 	return s
 
 
-# Starter spell deck: 3 easy spells per element (18 = RunConfig spell deck size).
+# Demo starter deck (30 = RunConfig.SPELL_DECK_SIZE):
+# per element → even I/II mix + 1 easy-to-cast III (fewest tiles / compact shape).
 static func starter_ids() -> Array[StringName]:
 	return [
-		&"flicker", &"torch", &"brazier",
-		&"hoarfrost", &"icicle", &"cold_snap",
-		&"pebble", &"pillar", &"rampart",
-		&"breeze", &"gust", &"whirl",
-		&"spark", &"jolt", &"surge",
-		&"gloom", &"shadow_claw", &"leech",
+		# Fire: I + II×3 + fireball (III, compact 4×4)
+		&"flicker", &"flame_lash", &"torch", &"brazier", &"fireball",
+		# Ice: I + II×3 + glacial_dome (III, smallest ice III)
+		&"cold_snap", &"hoarfrost", &"icicle", &"frost_ward", &"glacial_dome",
+		# Earth: I + II×3 + avalanche (III, 10 tiles)
+		&"pebble", &"pillar", &"rampart", &"scree", &"avalanche",
+		# Wind: I×2 + II×2 + jetstream (III, 8 tiles, simple lines)
+		&"breeze", &"gust", &"whirl", &"eddy", &"jetstream",
+		# Lightning: I×3 + II + static_field (III, 8 tiles, 2-row)
+		&"spark", &"jolt", &"surge", &"static", &"static_field",
+		# Dark: I + II×3 + waning_crescent (III, 11 tiles)
+		&"leech", &"gloom", &"wither", &"shadow_claw", &"waning_crescent",
 	]
 
 

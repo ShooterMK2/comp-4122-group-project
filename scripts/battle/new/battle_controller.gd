@@ -6,8 +6,13 @@ extends Control
 signal battle_finished(result: BattleResult)
 signal enemy_acted(enemy_index: int, text: String)
 
+const LevelUpModalScript = preload("res://scripts/run/ui/level_up_modal.gd")
+const EXPLORATION_SCENE := "res://scenes/exploration/exploration_scene.tscn"
+
 @export var encounter: EncounterDefinition
 @export var enemy_action_delay := 0.6
+## When true (default), build enemies from RunState / ZoneEncounters. Exported encounter is editor fallback.
+@export var use_run_encounter := true
 
 @onready var _battlefield: BattlefieldPanel = %Battlefield
 @onready var _top_panel: TopPanel = %TopPanel
@@ -23,6 +28,7 @@ var _selected_spell: SpellDefinition
 var _inspect_player := false
 var _result_data: BattleResult
 var _started := false
+var _level_up_modal: CanvasLayer
 
 var _manual_selection: Array[Vector2i] = []
 var _manual_choice := 0            # which matching spell Tab / wheel selected (0 = strongest)
@@ -33,8 +39,18 @@ var _ignore_drag := false
 
 func _ready() -> void:
 	_deadlock.hide()
-	if encounter != null:
+	_level_up_modal = LevelUpModalScript.new()
+	add_child(_level_up_modal)
+	_level_up_modal.offer_chosen.connect(_on_level_up_offer_chosen)
+	if use_run_encounter:
+		start_from_run()
+	elif encounter != null:
 		start(encounter)
+	ScreenTransition.fade_in()
+
+
+func start_from_run() -> void:
+	start(BattleSetup.pending_encounter_definition())
 
 
 func start(p_encounter: EncounterDefinition) -> void:
@@ -175,18 +191,54 @@ func _conclude(won: bool) -> void:
 	_session.state.over = true
 	_battlefield.set_drop_enabled(false)
 	_deadlock.hide()
-	_session.say("system", "VICTORY! All enemies are down." if won else "DEFEAT... you ran out of HP.")
 	_result_data = BattleOutcome.conclude(_session.state, won)
+	var xp_note := ""
+	if won:
+		var total_xp := _result_data.xp_gained + _result_data.zone_xp
+		if total_xp > 0:
+			xp_note = "  |  +%d XP" % total_xp
+		if _result_data.gold_gained > 0:
+			xp_note += "  |  +%d gold" % _result_data.gold_gained
+	_session.say("system", ("VICTORY! All enemies are down." if won else "DEFEAT... you ran out of HP.") + xp_note)
 	_refresh_all()
-	_result.show_result(won, "All enemies are down." if won else "You ran out of HP.",
-			_result_data.summary())
+	_result.show_result(won, _result_data.result_subtitle, _result_data.summary(),
+			_result_data.zone_cleared)
 
 
 func _on_result_confirmed() -> void:
-	if battle_finished.get_connections().is_empty():
-		get_tree().reload_current_scene()
-	else:
+	if not battle_finished.get_connections().is_empty():
 		battle_finished.emit(_result_data)
+		return
+	if _result_data != null and _result_data.won and RunState.has_pending_level_ups():
+		_present_next_level_up()
+		return
+	await _return_to_map()
+
+
+func _present_next_level_up() -> void:
+	if not RunState.has_pending_level_ups():
+		await _return_to_map()
+		return
+	if _result != null:
+		_result.visible = false
+	_level_up_modal.present(RunState.peek_pending_level_up())
+
+
+func _on_level_up_offer_chosen(index: int) -> void:
+	var err := RunState.choose_level_up_offer(index)
+	if err != "":
+		_on_log_line("system", err)
+		return
+	_level_up_modal.dismiss()
+	if RunState.has_pending_level_ups():
+		_present_next_level_up()
+	else:
+		await _return_to_map()
+
+
+func _return_to_map() -> void:
+	await ScreenTransition.fade_out()
+	get_tree().change_scene_to_file(EXPLORATION_SCENE)
 
 
 # ---------- chanting input: fragments ----------

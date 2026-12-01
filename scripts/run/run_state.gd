@@ -111,11 +111,17 @@ func _next_acquire_seq() -> int:
 	return _acquire_seq
 
 func _seed_starter() -> void:
+	# Own the full library for browsing; deck uses the curated demo starter list.
 	for spell in DemoSpellLibrary.build():
 		_spells[spell.id] = spell
 		_spell_acquired[spell.id] = _next_acquire_seq()
-		if _spell_deck.size() < RunConfig.SPELL_DECK_SIZE:
-			_spell_deck.append(spell.id)
+	for id in DemoSpellLibrary.starter_ids():
+		if not _spells.has(id):
+			push_warning("Starter spell missing from library: %s" % String(id))
+			continue
+		if _spell_deck.size() >= RunConfig.SPELL_DECK_SIZE:
+			break
+		_spell_deck.append(id)
 	for frag in StarterContent.fragments():
 		_fragments[frag.id] = frag
 		_fragment_acquired[frag.id] = _next_acquire_seq()

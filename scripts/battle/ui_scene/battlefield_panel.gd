@@ -54,6 +54,7 @@ func _spawn_enemies(defs: Array[EnemyDefinition]) -> void:
 		actor.name = "Enemy%d" % (i + 1)
 		actor.size_flags_vertical = Control.SIZE_SHRINK_END
 		_enemy_slots.add_child(actor)
+		# setup_enemy may await ready before applying art from ZoneEncounters defs.
 		actor.setup_enemy(defs[i], ENEMY_HEIGHT)
 		actor.connect("clicked", func(): enemy_clicked.emit(i))
 		actor.connect("spell_dropped", func(d: SpellDefinition): spell_dropped_on.emit(i, d))

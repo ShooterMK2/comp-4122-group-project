@@ -226,10 +226,11 @@ static func _make(display_name: String, color: Color, weak: Array, strong: Array
 	return e
 
 static func _art_for(display_name: String) -> String:
+	# Basename only; AssetLookup appends .png/.webp under assets/enemies/.
 	var key := display_name.strip_edges().to_lower().replace(" ", "_")
 	if key.begins_with("the_"):
 		key = key.substr(4)
-	return "enemy_%s.png" % key
+	return "enemy_%s" % key
 
 static func _to_int_array(raw: Array) -> Array[int]:
 	var out: Array[int] = []

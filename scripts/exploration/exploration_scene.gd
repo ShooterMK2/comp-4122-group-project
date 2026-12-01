@@ -523,7 +523,7 @@ func _on_event_choice_made(choice: Dictionary) -> void:
 		_mark_node_as_cleared()
 		_clear_notifications()
 		await ScreenTransition.fade_out()
-		get_tree().change_scene_to_file("res://scenes/battle/battle_scene_template.tscn")
+		get_tree().change_scene_to_file("res://scenes/battle/level_battle.tscn")
 		return
 		
 	_mark_node_as_cleared()
@@ -626,7 +626,7 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 					or (layer_idx == 12 and node_idx == 0)
 			_clear_notifications()
 			await ScreenTransition.fade_out()
-			get_tree().change_scene_to_file("res://scenes/battle/battle_scene_template.tscn")
+			get_tree().change_scene_to_file("res://scenes/battle/level_battle.tscn")
 		elif type == "EVENT":
 			var terrain = get_terrain(layer_idx)
 			var event_data = EventDatabase.get_random_event(terrain, RunState.seen_events)
