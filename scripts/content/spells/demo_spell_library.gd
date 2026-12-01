@@ -66,7 +66,7 @@ static func build() -> Array[SpellDefinition]:
 	s.append(_spell(&"flicker", "Flicker", ["F F", "o ."], 4, [_fx(K.BURN, 1)]))
 	s.append(_spell(&"flame_lash", "Flame Lash", ["o F .", ". F F", ". . o"], 0,
 			[_fx(K.BURN, 3)]))
-	s.append(_spell(&"torch", "Torch", ["F F F", ". o .", ". o ."], 6, [_fx(K.BURN, 1)]))
+	s.append(_spell(&"torch", "Torch", ["F F F", ". o .", ". o ."], 5, [_fx(K.BURN, 1)]))
 	s.append(_spell(&"brazier", "Brazier", ["F F F", "o . o"], 0, [_fx(K.BURN, 4)]))
 	s.append(_spell(&"fireball", "Fireball",
 			[". F F .", "F F F F", "F F F F", ". F F ."], 14, [_fx(K.BURN, 2)]))
@@ -158,7 +158,7 @@ static func build() -> Array[SpellDefinition]:
 	# ---------------- Lightning ----------------
 	s.append(_spell(&"spark", "Spark", ["L L .", ". L L"], 3, [_fx(K.CONDUCTIVE, 1)]))
 	s.append(_spell(&"static", "Static", ["L . L", "L L L"], 0, [_fx(K.CONDUCTIVE, 2)]))
-	s.append(_spell(&"jolt", "Jolt", ["L L L", ". . L"], 6, []))
+	s.append(_spell(&"jolt", "Jolt", ["L L L", ". . L"], 4, []))
 	s.append(_spell(&"surge", "Surge", ["L L L", ". L ."], 2, [_fx(K.OVERLOAD, 1, 1)]))
 	# Adjacent spread comes from the existing Conductive splash rule.
 	s.append(_spell(&"chain_lightning", "Chain Lightning",

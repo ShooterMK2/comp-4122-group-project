@@ -121,7 +121,7 @@ Shapes are the row strings in `demo_spell_library.gd`. `F I E W L D` are require
 | **Fire** | | | |
 | Flicker | 4 | Burn 1 | enemy |
 | Flame Lash | 0 | Burn 3 | enemy |
-| Torch | 6 | Burn 1 | enemy |
+| Torch | 5 | Burn 1 | enemy |
 | Brazier | 0 | Burn 4 | enemy |
 | Fireball | 14 | Burn 2 | enemy |
 | Firewall | 6 | Burn 6 | enemy |
@@ -161,7 +161,7 @@ Shapes are the row strings in `demo_spell_library.gd`. `F I E W L D` are require
 | **Lightning** | | | |
 | Spark | 3 | Conductive 1 | enemy |
 | Static | 0 | Conductive 2 | enemy |
-| Jolt | 6 | none | enemy |
+| Jolt | 4 | none | enemy |
 | Surge | 2 | Overload: draw 1 now, −1 next turn | enemy |
 | Chain Lightning | 8 | Conductive 1 | enemy |
 | Thunderclap | 12 | Overload: draw 2 now, −2 next turn | enemy |

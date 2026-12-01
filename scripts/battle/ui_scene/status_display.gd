@@ -56,9 +56,11 @@ static func entries(c: CombatantState) -> Array[Dictionary]:
 	return out
 
 static func _stat_entry(stat: int, stacks: int, is_buff: bool, turns: Array) -> Dictionary:
+	# Color key only. The chip uses atk/def/spd up-down art, so skip the
+	# missing buff.png / debuff.png lookup.
 	var entry := _entry("stat_%d_%s" % [stat, "up" if is_buff else "down"],
 			"buff" if is_buff else "debuff",
-			STAT_NAMES[stat].substr(0, 1) + ("+" if is_buff else "-"), stacks)
+			STAT_NAMES[stat].substr(0, 1) + ("+" if is_buff else "-"), stacks, false)
 	entry["icon"] = BattleIcons.stat_mark(stat, is_buff)
 	entry["letter"] = ""
 	var sign := "+" if is_buff else "-"
@@ -71,10 +73,13 @@ static func _turns(turns: Array) -> String:
 		parts.append("%dt" % int(t))
 	return ", ".join(parts)
 
-static func _entry(key: String, icon_key: String, letter: String, count: int) -> Dictionary:
-	var icon := AssetLookup.status_icon(icon_key)
-	if icon == null:
-		icon = BattleIcons.effect(icon_key)
+static func _entry(key: String, icon_key: String, letter: String, count: int,
+		load_icon: bool = true) -> Dictionary:
+	var icon: Texture2D = null
+	if load_icon:
+		icon = AssetLookup.status_icon(icon_key)
+		if icon == null:
+			icon = BattleIcons.effect(icon_key)
 	return {
 		"key": key,
 		"icon": icon,
