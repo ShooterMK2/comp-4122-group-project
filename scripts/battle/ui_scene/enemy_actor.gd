@@ -37,6 +37,8 @@ func _ready() -> void:
 
 # Call after the actor has been added to the tree.
 func setup(def: EnemyDefinition) -> void:
+	if not is_node_ready():
+		await ready
 	_name_label.text = def.display_name
 	_hp_bar.max_value = def.max_hp
 	_hp_bar.value = def.max_hp
@@ -49,16 +51,18 @@ func setup(def: EnemyDefinition) -> void:
 		_placeholder.color = def.placeholder_color
 		$Placeholder/Label.text = def.display_name
 		return
+	var sprite: AnimatedSprite2D = %Sprite
 	var frames := SpriteFrames.new()
 	if not frames.has_animation(&"default"):
 		frames.add_animation(&"default")
 	frames.add_frame(&"default", tex)
-	%Sprite.sprite_frames = frames
-	%Sprite.play(&"default")
+	sprite.sprite_frames = frames
+	sprite.play(&"default")
 	_slot.refit.call_deferred()
-	
+
+
 func setup_enemy(def: EnemyDefinition, height: float) -> void:
-	setup(def)
+	await setup(def)
 	var base_height := size.y
 	if base_height > 0.0:
 		var s := height / base_height

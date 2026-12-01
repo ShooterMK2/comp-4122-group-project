@@ -63,3 +63,21 @@ static func texture_of(e: int) -> Texture2D:
 		push_warning("No tile texture found for %s" % name_of(e))
 	_tex_cache[e] = tex
 	return tex
+
+## Glyph-only icon for UI filters (no tile frame / fill).
+static var _filter_icon_cache := {}
+
+static func filter_icon_of(e: int) -> Texture2D:
+	if not is_valid(e) or e == Element.NONE:
+		return null
+	if _filter_icon_cache.has(e):
+		return _filter_icon_cache[e]
+	var aliases: Array = TILE_ALIASES.get(e, [])
+	var tex: Texture2D = null
+	for alias in aliases:
+		var path := "res://assets/icons/elements/%s.png" % alias
+		if ResourceLoader.exists(path):
+			tex = load(path)
+			break
+	_filter_icon_cache[e] = tex
+	return tex

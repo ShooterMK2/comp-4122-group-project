@@ -3,7 +3,7 @@ extends RefCounted
 
 const STARTING_GOLD := 0
 const FRAGMENT_DECK_SIZE := 12
-const SPELL_DECK_SIZE := 18  # soft cap; owned spells can fill up to this
+const SPELL_DECK_SIZE := 30  # demo showcase: 5 per element (I/II mix + 1 easy III)
 const HEALING_POTION_HEAL := 20
 const GREATER_HEALING_POTION_HEAL := 50
 const BARRIER_CHARM_SHIELD := 4

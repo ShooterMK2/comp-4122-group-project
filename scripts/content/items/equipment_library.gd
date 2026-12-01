@@ -7,10 +7,11 @@ static func _with_icon(item: ItemDefinition) -> ItemDefinition:
 	item.icon = IconLookup.for_item_id(item.id)
 	return item
 
-static func _equip(id: StringName, name: String, desc: String, slot: int) -> EquipmentDefinition:
+static func _equip(id: StringName, p_name: String, desc: String,
+		slot: EquipmentSlot.Kind) -> EquipmentDefinition:
 	var e := EquipmentDefinition.new()
 	e.id = id
-	e.display_name = name
+	e.display_name = p_name
 	e.description = desc
 	e.slot = slot
 	e.max_stack = 1

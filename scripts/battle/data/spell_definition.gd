@@ -1,7 +1,7 @@
 class_name SpellDefinition
 extends Resource
 
-enum TargetKind { HOSTILE, SELF }
+enum TargetKind { HOSTILE, SELF, ALL_HOSTILE }
 
 @export var id: StringName
 @export var display_name: String = ""

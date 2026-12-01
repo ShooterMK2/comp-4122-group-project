@@ -63,7 +63,7 @@ static func protective_ring() -> ConsumableDefinition:
 	var c := ConsumableDefinition.new()
 	c.id = &"protective_ring"
 	c.display_name = "Protective Ring"
-	c.description = "Next Battle: +2 Shields"
+	c.description = "Next Battle: Start with 2 additional Shield"
 	c.use_effect = UseEffect.Kind.START_SHIELD
 	c.use_amount = 2
 	c.max_stack = 99
@@ -113,7 +113,7 @@ static func barrier_charm() -> ConsumableDefinition:
 	var c := ConsumableDefinition.new()
 	c.id = &"barrier_charm"
 	c.display_name = "Barrier Charm"
-	c.description = "Next Battle: +4 Shields"
+	c.description = "Next Battle: Start with 4 additional Shield"
 	c.use_effect = UseEffect.Kind.START_SHIELD
 	c.use_amount = RunConfig.BARRIER_CHARM_SHIELD
 	c.max_stack = 99
@@ -229,7 +229,7 @@ static func shield_of_hero() -> ImportantDefinition:
 	var i := ImportantDefinition.new()
 	i.id = &"shield_of_hero"
 	i.display_name = "Shield of Hero"
-	i.description = "+3 Shields in the start of the battle permanently"
+	i.description = "Permanently: Start with 3 additional Shield"
 	i.usable = true
 	i.consumed_on_use = true
 	i.use_effect = UseEffect.Kind.PERM_START_SHIELD
@@ -250,32 +250,7 @@ static func _frag(id: StringName, name: String, cells: Array, elements: Array) -
 	return f
 
 static func fragments() -> Array[FragmentDefinition]:
-	var out: Array[FragmentDefinition] = []
-	out.append(_frag(&"fire_line_3", "Fire Line",
-		[V(0,0), V(1,0), V(2,0)], [E.FIRE, E.FIRE, E.FIRE]))
-	out.append(_frag(&"ice_corner_3", "Ice Corner",
-		[V(0,0), V(0,1), V(1,1)], [E.ICE, E.ICE, E.ICE]))
-	out.append(_frag(&"earth_block_3", "Earth Block",
-		[V(0,0), V(1,0), V(0,1)], [E.EARTH, E.EARTH, E.EARTH]))
-	out.append(_frag(&"wind_hook_3", "Wind Hook",
-		[V(0,0), V(1,0), V(0,1)], [E.WIND, E.WIND, E.WIND]))
-	out.append(_frag(&"spark_hook_3", "Spark Hook",
-		[V(0,0), V(1,0), V(1,1)], [E.LIGHTNING, E.LIGHTNING, E.LIGHTNING]))
-	out.append(_frag(&"dark_pillar_3", "Dark Pillar",
-		[V(0,0), V(0,1), V(0,2)], [E.DARK, E.DARK, E.DARK]))
-	out.append(_frag(&"fire_mix_a", "Ember Wing A",
-		[V(0,0), V(1,0), V(2,0)], [E.FIRE, E.FIRE, E.FIRE]))
-	out.append(_frag(&"fire_mix_b", "Ember Wing B",
-		[V(0,0), V(1,0)], [E.FIRE, E.FIRE]))
-	out.append(_frag(&"ice_mix_a", "Frost Stem",
-		[V(0,0), V(1,0), V(2,0)], [E.ICE, E.ICE, E.ICE]))
-	out.append(_frag(&"ice_mix_b", "Frost Tail",
-		[V(0,0), V(0,1)], [E.ICE, E.ICE]))
-	out.append(_frag(&"flex_universal", "Universal Flex",
-		[V(0,0), V(1,0), V(0,1)], [E.UNIVERSAL, E.UNIVERSAL, E.UNIVERSAL]))
-	out.append(_frag(&"flex_duel", "Duel Spark",
-		[V(0,0), V(1,0)], [E.FIRE, E.ICE]))
-	return out
+	return FragmentLibrary.starter_deck() 
 
 static func all_equipment() -> Array[EquipmentDefinition]:
 	var out: Array[EquipmentDefinition] = [
@@ -310,12 +285,14 @@ static func equipment_by_id(id: StringName) -> EquipmentDefinition:
 
 ## Extra fragments only available via level-up rewards (not starter-owned).
 static func reward_fragments() -> Array[FragmentDefinition]:
-	return [
+	var out: Array[FragmentDefinition] = [
 		_frag(&"reward_solar_arc", "Solar Arc",
 			[V(0,0), V(1,0), V(2,0), V(1,1)], [E.FIRE, E.FIRE, E.FIRE, E.UNIVERSAL]),
 		_frag(&"reward_tide_coil", "Tide Coil",
 			[V(0,0), V(0,1), V(1,1), V(1,2)], [E.ICE, E.ICE, E.ICE, E.WIND]),
 	]
+	out.append_array(FragmentLibrary.core_fragments())
+	return out
 
 ## Extra spells only available via level-up rewards.
 static func reward_spells() -> Array[SpellDefinition]:

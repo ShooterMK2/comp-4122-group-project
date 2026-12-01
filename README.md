@@ -7,7 +7,7 @@
 - [x] Define base damage and the damage formula () - Lok
 - [x] Decide whether special grids are random or fixed ()
 - [x] Decide the boss ultimate interval ()
-- [x] Decide whether levels and talents exist (levels: yes, light run XP; talents: deferred)
+- [x] Decide whether levels exist (levels: yes, light run XP)
 - [x] Create the autoload singleton for run state ()
 
 ## 2. Core Battle System
@@ -33,7 +33,6 @@
 - [x] Implement the charging gauge () - Lok
 - [x] Implement FEVER mode: trigger, duration, effects () - Lok
 - [x] Implement the character ultimate (selectable ultimates; Overdrive = original charge damage burst)
-- [ ] Implement talents (element buffs, stat changes) **[deferred]** 
 - [x] Implement levels/progression (run Lv 1–120, battle+milestone XP, guaranteed HP + 2 random ATK/DEF/SPD + 1-of-3 non-stat pick; terrain minor pools; overlevel soft gap ~18; level HUD deferred) 
 
 ## 5. Enemy and Boss AI
@@ -108,8 +107,8 @@ spell-casting game. Players build spells by placing rotatable fragments on a
 casting board, match the board against spell patterns, and resolve the
 resulting attacks and status effects against a group of enemies.
 
-The project is a playable combat + run prototype: exploration map, tabbed
-inventory, and template battle wired to `RunState`.
+The project is a playable combat and run prototype: an exploration map,
+inventory, a player card, and a battle scene wired to `RunState`.
 
 ## Requirements
 
@@ -134,23 +133,30 @@ res://scenes/exploration/exploration_scene.tscn
 
 Flow: **Inventory** on the map (use consumables anytime; battle-bound effects
 queue for the next fight) → battle node →
-`res://scenes/battle/battle_scene_template.tscn`. After victory/defeat,
-**Return to Map** syncs run HP and clears pending item modifiers.
+`res://scenes/battle/level_battle.tscn`. `BattleController`
+(`scripts/battle/new/battle_controller.gd`) builds the fight from `RunState`
+through `BattleSetup`. After victory or defeat, **Return to Map** writes run
+HP back and clears pending item modifiers. Level-up choices that are still
+waiting open before the scene changes.
+
+`scenes/battle/battle_scene_template.tscn` and
+`scripts/battle/battle_template_controller.gd` are the older coordinator. The
+map loads `level_battle.tscn`.
 
 ### Run state and inventory
 
 Autoload `RunState` (`scripts/run/run_state.gd`) holds gold (starts at 0),
 equipment loadout (Weapon / Armour / Alt Armour / Accessory), owned items,
-spell bag + spell deck (cap 18), fragment bag and fragment deck (size 12),
-pending next-battle modifiers, and **run leveling** (Lv 1–120).
+spell bag + spell deck (cap `RunConfig.SPELL_DECK_SIZE`, 30), fragment bag and
+fragment deck (size 12), pending next-battle modifiers, equipped ultimate, map
+progress, and **run leveling** (Lv 1–120).
 
 **Leveling (locked):**
 - XP from battle wins, map milestones, and **zone-clear bonus** (granted when winning the final Boss node — no Zone Exit button).
-- Each level-up: **guaranteed MAX HP** + **2 random** of ATK / DEF / SPD (distinct), then pick **1 of 3** non-stat rewards.
-- Zone 1 **minor** battles roll 2–3 enemies from the node’s **primary terrain pool** (6 types; duplicates allowed). Levels follow terrain bands (None 1–4 … Volcano 16–20).
-- Elite (`8_0` / event): **The Noble Knight** + Soldiers I–III (Desert band); Boss (`12_0`): **The Inferno Being** (Volcano band). Flat gold on elite/boss win. Karma Fight uses **Human Bandit**.
+- Each level-up: **guaranteed MAX HP** + **2 random** of ATK / DEF / SPD (distinct), then pick **1 of 3** non-stat rewards. Grants follow `BattleBalance` curve deltas. The combat power budget is 60% level, 25% gear, and 15% consumables.
+- Zone 1 **minor** battles roll 2–3 enemies from the node’s **primary terrain pool** (duplicates allowed). Levels follow terrain bands (None 1–4 … Volcano 16–20).
+- Elite (`8_0` / event): **The Noble Knight** + Soldiers I–III (Desert band); Boss (`12_0`): **The Inferno Being** (Volcano band). Flat gold on elite/boss win (+40 / +100). Karma Fight uses **Human Bandit**.
 - Overlevel soft combat penalty (deal less / take more); harsh around **gap 18**.
-- Talents and on-HUD level display are **deferred**.
 
 - Inventory UI: `scenes/run/inventory_screen.tscn`
 - Level-up modal: `scripts/run/ui/level_up_modal.gd`
@@ -162,32 +168,41 @@ pending next-battle modifiers, and **run leveling** (Lv 1–120).
 - Player Card: map icon → `scripts/run/ui/player_card_overlay.gd` — HP/Lv/XP/stats/gear/ultimate; Details expands breakdown, start shield, pending modifiers.
 - Battle draws fragments from the fragment deck only (reshuffle discard when empty).
 - Stats display as `ATK = total (base + [equip] + {item} + <level>)` via `StatCalculator`.
+- Numeric formulas: `docs/battle_balance_model.md` and `battle.md`.
 
-## Battle template UI
+The map is a 13-layer node graph. Terrain bands run Woods (`None`), Snow,
+Forest, Desert, then Volcano. Node types are Battle, Event, Treasure, and
+Trade. Treasure and Trade grant milestone XP. Events use
+`scripts/exploration/event_database.gd`. Morality at −2 or lower queues a
+karma fight.
 
-The template UI is split into reusable scenes under
-`res://scenes/battle/ui/`:
+## Battle UI
+
+The battle UI is split into reusable scenes under `res://scenes/battle/ui/`.
+`level_battle.tscn` instances them and attaches `BattleController`.
 
 - `element_chip.tscn` — an elemental weakness/strength chip.
 - `combatant_panel.tscn` — player or enemy combatant presentation.
-- `spell_card.tscn` — a spell card with its 5 x 5 shape grid.
-- `battlefield.tscn` — the player panel and three enemy-panel layout.
+- `spell_card.tscn` — a spell card with its shape grid.
+- `battlefield.tscn` — the player panel and enemy layout.
 - `spell_zone.tscn` — the scrollable spell-card area.
 - `target_detail.tscn` — scrollable target and spell information.
 - `battle_io.tscn` — the fragments, casting board, spell area, and casting
   controls.
 - `result_overlay.tscn` and `log_console.tscn` — result and battle-log
   overlays.
+- `deadlock_overlay.tscn` — Backlash and Fizzle. The live scene uses
+  `scripts/battle/new/deadlock_overlay.gd`.
 
-`battle_io.gd` coordinates the two UI periods without owning battle rules:
-**CHANTING** shows the fragment and board areas, while **CASTING** shows the
-target-detail sidebar. Its `cast_pressed`, `reset_pressed`, and
-`end_turn_pressed` signals are intended for the battle controller.
+`battle_io.gd` coordinates the two UI periods without owning battle rules.
+**CHANTING** shows the fragment and board areas. **CASTING** shows the
+target-detail sidebar and enables dropping a spell onto an enemy. It emits
+`cast_pressed` and `end_turn_pressed`. There is no Reset button; a filled
+board is cleared through a deadlock choice or by casting.
 
-The corresponding presentation scripts are in
-`scripts/battle/ui_scene/`. They update existing scene nodes and emit input
-signals; gameplay rules remain in the battle systems. The template is the
-only battle scene; `battle_template_controller.gd` wires it to `RunState`.
+The corresponding presentation scripts are in `scripts/battle/ui_scene/`.
+They update existing scene nodes and emit input signals. Gameplay rules stay
+in `BattleSession` and the battle systems.
 
 ## How to play
 
@@ -196,47 +211,64 @@ effective Speed from highest to lowest. Speed ties go to the player, then the
 lower enemy slot. The remaining order is re-sorted after every spell and every
 action, so Speed changes from status effects take effect immediately.
 
-On the player's turn:
+```text
+Temporary Speed = ceil(Base Speed × temporary Speed multiplier)
 
-1. Draw a hand of elemental fragments from your fragment deck.
-2. Place fragments on the 10 x 10 casting board and rotate them to fit.
-3. Match the board against spell patterns. If multiple matches are available,
-   choose the spell and board position from the match menu, then reorder the
-   matched spell queue if needed.
-4. Press **Cast**. Each queued spell is presented in order, followed by one
-   basic attack when the board is not empty.
-5. Confirm a target for each step. The last target is remembered; the prompt
-   is skipped when only one enemy is alive. Confirm with Enter or Space, or
-   cancel with Esc before the first spell resolves.
-6. Continue placing and casting while the board's unmatched tiles remain
-   between turns. The basic attack uses `0.25` base damage per occupied tile
-   each time it is cast.
+Effective Speed =
+    Temporary Speed
+    × max(1 - Chill stacks × 0.25, 0.50)
+    × Slow multiplier (0.70 if Slow is active, else 1.00)
+    × terrain Speed multiplier
+```
+
+On the player's turn (`BattleFlow` phase `CHANTING`, then `CASTING`):
+
+1. Special board tiles age. A special tile expires after two player-turn
+   advances if it has not been used. Temporary ATK, DEF, and SPD tile effects
+   tick down.
+2. Draw a hand of 4 fragments from the fragment deck, reduced by any Overload
+   debt.
+3. Place fragments on the 10 x 10 casting board and rotate them to fit. Locked
+   cells block placement.
+4. The board highlights matches. Bright frames are spells that will form, and
+   a star marks the strongest. Right-click a frame to disable that auto match.
+   Draw a shape on the board and double-click to lock it. Tab or the mouse
+   wheel cycles the spells that fit a manual selection.
+5. Press **Cast**. The phase switches to **CASTING**. Drag a spell card onto
+   a target, or select a card and double-click it. Esc deselects the card.
+   Self-targeting spells do not need an enemy.
+6. Press **End Turn**. Remaining occupied tiles resolve as one basic attack,
+   then end-of-turn effects run. Unmatched tiles stay on the board between
+   turns. The basic attack uses `0.25` base damage per occupied tile,
+   expressed as a fraction of a medium hit.
 
 If no fragment has been placed this turn and no hand fragment fits the board in
 any rotation, a deadlock overlay offers **Backlash** and **Fizzle**. Backlash
-costs HP, clears the board, deals `0.25` base damage per cleared tile, and
-ends the turn. Its cost and minimum remaining HP are configured in
-`scripts/battle/data/battle_config.gd`; Fizzle clears the board for free
-without dealing damage and also ends the turn. Either choice can be refused or
-cancelled only according to the controls shown by the overlay.
+costs HP, clears the board, deals basic tile damage, and ends the turn. Its
+cost and minimum remaining HP are configured in
+`scripts/battle/data/battle_config.gd`. Fizzle clears the board for free
+without dealing damage and also ends the turn.
 
-Enemy actions are spells resolved by the same generic spell resolver as player
-spells. The Wooden Dummies in the test encounter currently cast only Mend on
-themselves, so they heal rather than attack. The
-`CONFIRM_ENEMY_ACTIONS` setting in `battle_config.gd` controls whether a
-Continue prompt appears before an enemy spell.
+Enemy actions are authored skills resolved by `SkillResolver`. They do not use
+the casting board. `EnemyScriptedAi` picks the intent, and the battlefield
+shows the skill name before it lands. Frozen or Broken enemies skip their
+action. `CONFIRM_ENEMY_ACTIONS` in `battle_config.gd` is false, so the live
+fight does not pause for a Continue prompt.
 
 ### Elements
 
 The available tile elements are Fire, Ice, Earth, Wind, Lightning, Dark,
 Universal, and Empty. Universal tiles can satisfy elemental requirements
-according to the matching rules.
+according to the matching rules. `DemoSpellLibrary` builds the player spell
+list (several patterns per element). The starter deck comes from
+`starter_ids()`.
 
 ### Status effects
 
 The battle systems currently model Burn, Chill, Freeze, Decay, Corruption,
-Tailwind, and Conductive, with Fortify represented as Shield. Burn deals
-damage at the end of the affected unit's turn and can trigger Detonate.
+Tailwind, and Conductive, with Fortify represented as Shield. Ailments (Shock,
+Slow, Poison, Scorch, Weaken) are tracked separately in `AilmentSystem`. Burn
+deals damage at the end of the affected unit's turn and can trigger Detonate.
 Chill reduces effective Speed by 0.25 per stack, down to 0.50 of base Speed,
 and loses one stack at the end of the unit's turn. Three Chill converts to one
 Freeze; Freeze skips an enemy action and loses one stack on each skipped
@@ -251,7 +283,7 @@ extra fragments immediately and adds a next-turn hand-size penalty. Decay
 deals end-of-turn damage and converts to Corruption. Corruption triggers
 damage before an enemy acts and restores player HP through life steal. The
 numeric values and thresholds come from `scripts/battle/data/battle_config.gd`
-and the current spell definitions.
+and the current spell definitions. DoT anchors scale with `P(L) / P(1)`.
 
 ## Controls
 
@@ -261,15 +293,17 @@ and the current spell definitions.
   its anchor.
 - **R**: rotate the selected fragment clockwise.
 - **Right-click a fragment**: rotate it clockwise.
-- **Left-click an enemy**: select the enemy as the current target.
-- **Enter** or **Space**: confirm the current target or enemy Continue prompt.
-- **Esc**: cancel targeting before the first player spell resolves.
-- **Cast**: step through the current spell queue and board attack.
-- **Reset**: restore the current turn, or reload the encounter after victory or
-  defeat.
-- **Reroll hand**: draw a replacement hand in the debug panel.
-
-The debug panel also provides tools for testing individual elemental values.
+- **Right-click a highlighted match**: disable that auto match.
+- **Draw a shape, then double-click**: lock that selection as a spell.
+- **Tab** or **mouse wheel**: cycle spells that fit the current manual
+  selection.
+- **Cast**: leave chanting and enter the casting phase.
+- **Drag a spell card onto an enemy**: cast that queued spell at the enemy.
+- **Double-click a selected spell card**: cast it at the current target.
+- **Esc**: deselect the current spell card.
+- **Left-click an enemy**: select that enemy as the current target.
+- **End Turn**: resolve the basic board attack and finish the player turn.
+- **Return to Map**: leave the battle after victory or defeat.
 
 ## Project layout
 
@@ -290,106 +324,60 @@ not listed individually below.
 │       ├── runtime/
 │       │   └── mcp_runtime.gd        # Runtime MCP support
 │       ├── tools/                    # Editor automation tool handlers
-│       │   ├── analysis_tools.gd
-│       │   ├── animation_tools.gd
-│       │   ├── animation_tree_tools.gd
-│       │   ├── asset_tools.gd
-│       │   ├── audio_tools.gd
-│       │   ├── batch_tools.gd
-│       │   ├── file_tools.gd
-│       │   ├── navigation_tools.gd
-│       │   ├── netcode_tools.gd
-│       │   ├── particle_tools.gd
-│       │   ├── physics_tools.gd
-│       │   ├── project_tools.gd
-│       │   ├── scene_tool_base.gd
-│       │   ├── scene_tools.gd
-│       │   ├── scene3d_tools.gd
-│       │   ├── script_tools.gd
-│       │   ├── shader_tools.gd
-│       │   ├── testing_tools.gd
-│       │   ├── theme_tools.gd
-│       │   ├── tilemap_tools.gd
-│       │   └── visualizer_tools.gd
 │       └── utils/                    # MCP logging, paths, and data helpers
-│           ├── activity_log.gd
-│           ├── debugger_watch.gd
-│           ├── path_guard.gd
-│           ├── paths.gd
-│           ├── variant_codec.gd
-│           └── wire_text.gd
-├── assets/                           # Artwork loaded by the game
+├── assets/                           # Tiles, spell icons, inventory UI, stat icons
 │   ├── audio/
-│   │   ├── music/
-│   │   │   └── .gitkeep
-│   │   └── sfx/
-│   │       └── .gitkeep
-│   ├── characters/
-│   │   └── .gitkeep
 │   ├── enemies/
-│   │   └── enemy_wooden_dummy.png    # Wooden dummy artwork
-│   ├── fonts/
-│   │   └── .gitkeep
 │   ├── icons/
-│   │   ├── elements/
-│   │   │   └── .gitkeep
-│   │   ├── items/
-│   │   │   └── .gitkeep
-│   │   ├── spells/
-│   │   │   └── .gitkeep
-│   │   └── statuses/
-│   │       └── .gitkeep
-│   ├── textures/
-│   │   ├── environments/
-│   │   │   └── .gitkeep
-│   │   └── tiles/                    # Element tile textures
-│   │       ├── tile_dark.png
-│   │       ├── tile_earth.png
-│   │       ├── tile_fire.png
-│   │       ├── tile_ice.png
-│   │       ├── tile_lightning.png
-│   │       ├── tile_none.png
-│   │       ├── tile_universal.png
-│   │       └── tile_wind.png
-│   ├── ui/
-│   │   └── .gitkeep
-│   └── vfx/
-│       └── .gitkeep
+│   ├── textures/tiles/               # Element tile textures
+│   └── ui/
+├── docs/
+│   └── battle_balance_model.md       # Level curves and damage core
 ├── scenes/
 │   ├── exploration/
-│   │   └── exploration_scene.tscn    # Project main scene (map + inventory)
+│   │   ├── exploration_scene.tscn    # Project main scene (map + inventory)
+│   │   ├── event_scene.tscn
+│   │   └── map_node.tscn
 │   ├── run/
-│   │   └── inventory_screen.tscn     # Tabbed inventory
+│   │   ├── inventory_screen.tscn
+│   │   └── player_card_overlay.tscn
 │   └── battle/
-│       ├── battle_scene_template.tscn # Battle entry (template UI)
-│       └── ui/                        # Reusable battle UI scenes
+│       ├── level_battle.tscn         # Battle scene the map loads
+│       ├── battle_scene_template.tscn
+│       └── ui/                       # Reusable battle UI scenes
 ├── scripts/
-│   ├── run/                          # RunState, inventory, decks, gold APIs
+│   ├── run/                          # RunState, inventory, decks, gold, leveling
 │   │   ├── run_state.gd              # Autoload
-│   │   ├── ui/inventory_screen.gd
-│   │   └── ...
-│   ├── battle/                       # Battle systems + template controller
-│   │   ├── battle_template_controller.gd
-│   │   ├── ui_scene/                 # Template UI presentation scripts
-│   │   ├── data/ / models/ / systems/ / terrain/
+│   │   ├── run_config.gd
+│   │   ├── battle_balance.gd
+│   │   └── ui/
+│   ├── battle/
+│   │   ├── new/                      # Controller, session, flow, setup, outcome
+│   │   ├── systems/                  # Damage, matching, turns, skills, statuses
+│   │   ├── models/
+│   │   ├── data/
+│   │   ├── terrain/
+│   │   ├── ui_scene/
+│   │   └── battle_template_controller.gd
 │   ├── content/
-│   │   ├── items/starter_content.gd  # Starter gear, consumables, fragments
-│   │   ├── encounters/test_encounter.gd
-│   │   └── spells/demo_spell_library.gd
-│   ├── exploration/exploration_scene.gd
+│   │   ├── spells/demo_spell_library.gd
+│   │   ├── fragments/fragment_library.gd
+│   │   ├── enemies/                  # Minor, elite, and boss libraries
+│   │   ├── items/
+│   │   ├── skills/enemy_skill_library.gd
+│   │   ├── ultimates/ultimate_library.gd
+│   │   └── encounters/zone_encounters.gd
+│   ├── exploration/
+│   ├── debug/                        # Balance harness
 │   └── shared/
-├── .editorconfig                     # Editor formatting defaults
-├── .gitattributes                    # Git file handling rules
-├── .gitignore                        # Ignored generated and local files
-├── icon.svg                          # Project icon
-├── project.godot                     # Godot project configuration
-└── README.md                         # Project documentation
+├── battle.md                         # Current battle mechanics
+├── icon.svg
+├── project.godot
+└── README.md
 ```
 
-The empty `scripts/battle/ai/`, `scripts/battle/terrain/`,
-`scripts/content/enemies/`, and `scripts/content/items/` folders are reserved
-for future content. Generated Godot editor data in `.godot/` is local project
-state and is not source code.
+Generated Godot editor data in `.godot/` is local project state and is not
+source code.
 
 ## Asset access and texture loading
 
@@ -420,17 +408,16 @@ placing the corresponding file in the configured asset directory.
 ### Character and enemy artwork
 
 `scripts/shared/asset_lookup.gd` provides `AssetLookup.character(art_name)`. It
-searches
-the directories listed in `CHARACTER_DIRS`, tries the extensions in
+searches the directories listed in `CHARACTER_DIRS`, tries the extensions in
 `EXTENSIONS` (`png` and `webp`), and returns the first matching texture.
 Combatant panels in `scripts/battle/ui_scene/` use this helper for art names.
 If no file is found, the view uses a configured placeholder color instead.
 
 The art name comes from data definitions. For example,
 `scripts/battle/data/battle_config.gd` contains the current player and
-wooden-dummy
-art identifiers. Keep those identifiers consistent with the filename in an
-asset directory searched by `AssetLookup`.
+wooden-dummy art identifiers. Keep those identifiers consistent with the
+filename in an asset directory searched by `AssetLookup`. Map fights use the
+enemy libraries in `scripts/content/enemies/`.
 
 ### Adding a new asset
 
@@ -443,72 +430,97 @@ asset directory searched by `AssetLookup`.
 
 ## Battle architecture
 
-The battle code is separated into data resources, mutable models, systems,
-and UI views. `scripts/battle/battle_template_controller.gd` creates the runtime
-objects, connects signals, and coordinates these layers with `RunState`.
-Rules should generally stay in models or systems; UI scripts should present
-state and emit input events.
+Rules stay off the scene tree. UI scripts present state and emit input.
+
+```text
+Exploration writes RunState.pending_*
+  → level_battle.tscn (BattleController)
+    → BattleSetup builds a BattleSession from RunState and ZoneEncounters
+    → BattleFlow gates input
+    → BattleSession runs the rules
+    → UI redraws
+```
+
+`BattleFlow` phases are `SETUP`, `ENEMY_TURN`, `CHANTING`, `CASTING`,
+`DEADLOCK`, and `ENDED`. The controller asks `can_place()`, `can_cast_spell()`,
+and the other predicates before accepting input.
+
+`BattleSession` holds the board, this fight's fragment deck (`TurnDeck`), the
+spell queue, and calls `SpellResolver`, `TurnResolver`, and
+`TurnOrderSystem`. It has no nodes. `BattleSetup` copies the player from
+`RunState.snapshot()` (stats, gear, level bonuses, pending consumables), keeps
+current run HP, and builds enemies from `ZoneEncounters`. `BattleOutcome`
+writes HP, XP, gold, and zone-clear state back to `RunState`.
+
+`scripts/battle/battle_template_controller.gd` is the older coordinator for
+`battle_scene_template.tscn`.
 
 ### Implemented gameplay systems
 
 #### `scripts/battle/systems/damage_calculator.gd`
 
-Calculates scaled spell base damage using `Spell Damage * (ATK * 0.40)`,
-then applies the ATK, terrain, Ultimate, Other, defence, elemental, and
-random multipliers. Tailwind, Shatter, Conductive, Detonate, and Smite are
-added as flat bonuses after the scaled damage. Broken then multiplies the
-complete result by `2.45x`; damage is rounded only at the final result.
-Basic board attacks use `0.25` base damage per occupied tile and also receive
-the defence, elemental, random, Ultimate, terrain, and Broken multipliers.
-Direct status damage uses its configured base amount and Broken, and bypasses
-Shield when `DOT_IGNORES_SHIELD` is enabled.
-The default Other Multiplier is 100%; the available default tier values are
-Low 20%, Medium 45%, and High 90%. Enemy weaknesses apply a 175% Countered
-multiplier, strengths apply a 65% Countering multiplier, and unmatched
-elements use 100%. Effect bonuses are added before the Broken multiplier.
+Player spells and the basic board attack go through
+`BattleBalance.core_damage`:
+
+```text
+P(L) = 10 × ((L + 10) / 11) ^ 1.1
+base = C × P(L) × ATK / ATK_ref(L)
+```
+
+Spell role `C` is `spell_base / 5` (a 3-cell pattern is 0.60, a 5-cell pattern
+is 1.00, an 8-cell pattern is 1.60). The spell then applies ATK, terrain,
+ultimate, and element-spell multipliers. The shared receive path applies
+defence, element, random (`0.90`–`1.15`), Weaken, overlevel, damage taken, a
+flat effect bonus, then Broken. Broken multiplies the result by `2.45`.
+Tailwind, Shatter, Conductive, Detonate, and Smite are flat bonuses.
+`BattleConfig.SPELL_ATTACK_FACTOR` (`0.40`) is kept for debug; live spells use
+the role coefficient. Direct status damage uses its configured base amount and
+Broken, and bypasses Shield when `DOT_IGNORES_SHIELD` is enabled. The default
+Other Multiplier is 100%; the spell tiers are Low 20%, Medium 45%, and High
+90%. Terrain kits use Low 10%, Medium 25%, and High 45%. Enemy weaknesses
+apply a 175% multiplier, strengths apply 65%, and unmatched elements use 100%.
 Chill is not a damage modifier; it reduces effective Speed in
 `turn_order_system.gd`.
 
-#### `scripts/battle/systems/enemy_intent_system.gd`
+#### `scripts/battle/systems/skill_resolver.gd`
 
-Selects the current action an enemy intends to perform for a given turn.
-The battlefield UI displays the selected spell, while `turn_resolver.gd`
-executes it through `SpellResolver.cast()`.
+Resolves enemy skills. Attack skills use the same `C × P(L)` core, with tier
+coefficients Very Light 0.25, Light 0.50, Medium 1.00, Heavy 1.75, and Very
+Heavy 2.50, then defence, Weaken, overlevel, and random. Terrain attack
+bonuses do not apply to enemy skills.
+
+#### `scripts/battle/systems/enemy_scripted_ai.gd` and `enemy_intent_system.gd`
+
+Select the skill an enemy will use. The battlefield shows that name, and
+`turn_resolver.gd` executes it through `SkillResolver`.
 
 #### `scripts/battle/systems/fragment_generator.gd`
 
-Creates random fragments from the configured shape and element pools and
-draws a requested number for the player's hand. Random hand fragments choose
-a dominant element, then mix in secondary elements so they remain useful for
-building spell requirements without being monochromatic. Universal is limited
-to a 5% chance per cell and `NONE` to a 2% chance. It also provides helpers
-for creating a fragment containing a specific element, which is useful to the
-debug panel and deterministic demo content.
+Builds random fragments from shape and element pools. The live fight does not
+call it. `TurnDeck` draws the hand from the run fragment deck.
 
 #### `scripts/battle/systems/spell_matcher.gd`
 
 Scans the casting board for spell patterns. It tests possible anchors,
 compares occupied cells and element requirements, accounts for Universal
 tiles, and returns all valid matches so the player can choose which match to
-consume.
+consume. `match_selection` checks a hand-drawn set of cells.
 
 #### `scripts/battle/systems/spell_resolver.gd`
 
-Provides generic `cast()` resolution for player and enemy spells, resolves
-queued player spells in order, and resolves the filled-board basic attack.
-It handles base damage, Tailwind, Shatter, Conductive, Detonate, Smite,
-status application, Conductive splash, shields, and combat logging. Shield has
-no max-HP cap, reduces one normal incoming attack by 40%, and consumes exactly
-one Shield. Its
-preview function duplicates the battle state so the UI can show projected
-results without mutating the real encounter.
+Resolves queued player spells and the filled-board basic attack. It handles
+base damage, Tailwind, Shatter, Conductive, Detonate, Smite, status
+application, Conductive splash, shields, and combat logging. Shield has no
+max-HP cap, reduces one normal incoming attack by 40%, and consumes exactly
+one Shield. Its preview function duplicates the battle state so the UI can
+show projected results without mutating the real encounter.
 
-#### `scripts/battle/systems/status_system.gd`
+#### `scripts/battle/systems/status_system.gd` and `ailment_system.gd`
 
-Provides shared status operations: describing a combatant's statuses,
-dealing direct damage that can bypass shields when configured, applying
-stacks, and processing threshold conversions such as Chill to Freeze and
-Decay to Corruption.
+Shared status operations: describing a combatant's statuses, dealing direct
+damage that can bypass shields when configured, applying stacks, and
+processing threshold conversions such as Chill to Freeze and Decay to
+Corruption. Ailments cover Shock, Slow, Poison, Scorch, and Weaken.
 
 #### `scripts/battle/systems/turn_order_system.gd`
 
@@ -520,30 +532,42 @@ spells and actions.
 
 Applies end-of-turn Burn, Decay, and Chill behavior and runs one living
 enemy's action. Frozen enemies skip their action; otherwise the selected enemy
-spell, Corruption trigger, life steal, and end-of-turn effects are processed.
+skill, Corruption trigger, life steal, and end-of-turn effects are processed.
+
+#### `scripts/battle/systems/ultimate_resolver.gd`
+
+Resolves the equipped ultimate. Overdrive is the charge-scaled damage burst.
+The battle button is available during chanting once charge is high enough.
 
 #### `scripts/battle/systems/deadlock_detector.gd` and `deadlock_resolver.gd`
 
 Detect a hand that cannot be placed anywhere on the board in any rotation and
 resolve the Backlash or Fizzle choice. Backlash uses the configured
-progressive HP cost, clears the board, and applies the basic tile damage;
+progressive HP cost, clears the board, and applies the basic tile damage.
 Fizzle clears the board without cost or damage.
+
+#### `scripts/battle/terrain/terrain_system.gd`
+
+Primary (map) and secondary (per node) terrain. Player kits use the Low /
+Medium / High multipliers in `BattleConfig`.
 
 ### Implemented state models
 
 - `scripts/battle/models/battle_state.gd` stores the player, enemy definitions,
   enemy combatant states, remembered target, player and enemy Speeds, round
-  number, pending and acted actors, current actor, and game-over state. It also
-  repairs invalid targets, finds adjacent enemies, and duplicates the state for
-  previews.
-- `scripts/battle/models/combatant_state.gd` stores HP, maximum HP, shield, and status
-  stacks. It owns damage, healing, status-stack, death, and duplication
-  operations.
-- `scripts/battle/models/casting_board_model.gd` stores the 10 x 10 element grid,
-  checks bounds and collisions, places fragments, counts filled cells, and
-  supports snapshots, restoration, and clearing.
-- `scripts/battle/models/queued_spell.gd` stores a matched spell definition and the
-  elements used to satisfy that match.
+  number, pending and acted actors, current actor, terrain, and game-over
+  state. It also repairs invalid targets, finds adjacent enemies, and
+  duplicates the state for previews.
+- `scripts/battle/models/combatant_state.gd` stores HP, maximum HP, shield,
+  statuses, and ailments. It owns damage, healing, status-stack, death, and
+  duplication operations.
+- `scripts/battle/models/casting_board_model.gd` stores the 10 x 10 element
+  grid, checks bounds and collisions, places fragments, tracks special tiles
+  and locks, counts filled cells, and supports snapshots, restoration, and
+  clearing.
+- `scripts/battle/models/queued_spell.gd` stores a matched spell definition and
+  the elements used to satisfy that match.
+- `scripts/battle/new/turn_deck.gd` draws and discards fragments for one fight.
 
 ## Data and configuration scripts
 
@@ -555,43 +579,49 @@ data without embedding content-specific logic.
   player and enemy records. Both use `max_hp`, `level`, `attack`, `defence`, and
   `speed`, plus editable elemental weakness and strength lists, with
   presentation fields for the display name and artwork.
-- `resources/characters/player.tres` and
-  `resources/enemies/wooden_dummy_*.tres` are the local Godot resource database
-  records loaded by the battle state. They require no external service and can
-  be edited in the Godot Inspector.
 - `scripts/battle/data/battle_config.gd` is the main balance/configuration file.
   It defines board size, hand size, basic damage, enemy-action confirmation,
-  shield behavior, damage-over-time values, status thresholds and decay rates, Shatter, Tailwind, Conductive,
-  Corruption, Backlash, and deadlock behavior.
+  shield behavior, damage-over-time anchors, status thresholds and decay rates,
+  Shatter, Tailwind, Conductive, Corruption, charge, break, Backlash, and
+  deadlock behavior.
 - `scripts/battle/data/element_requirement.gd` represents a minimum count of one
   element needed by a spell and provides a construction helper.
-- `scripts/battle/data/player_definition.gd` loads the player record from the
-  local resource database.
-- `scripts/battle/data/enemy_definition.gd` describes enemy content and loads
-  enemy records from the local resource database. `wooden_dummy()` adds the
-  current demo enemy's runtime spell list.
-- `scripts/battle/data/fragment_data.gd` stores a fragment's relative cell positions
-  and element values. It normalizes shapes, rotates them clockwise, and
-  produces preview text.
-- `scripts/battle/data/player_definition.gd` defines player-facing combat data used
-  when constructing player state.
-- `scripts/battle/data/spell_definition.gd` stores a spell ID, display name, pattern,
-  element requirements, base damage, primary element, and effects.
+- `scripts/battle/data/player_definition.gd` defines player-facing combat data
+  used when constructing player state. `BattleSetup` replaces that placeholder
+  with the `RunState` snapshot.
+- `scripts/battle/data/enemy_definition.gd` describes enemy content.
+  `wooden_dummy()` still loads the local dummy resources.
+  `scripts/content/enemies/` supplies the map roster.
+- `scripts/battle/data/encounter_definition.gd` is the runtime encounter
+  `BattleSetup` builds for the current map node.
+- `scripts/battle/data/fragment_data.gd` stores a fragment's relative cell
+  positions and element values. It normalizes shapes, rotates them clockwise,
+  and produces preview text.
+- `scripts/battle/data/spell_definition.gd` stores a spell ID, display name,
+  pattern, element requirements, base damage, primary element, and effects.
 - `scripts/battle/data/spell_effect.gd` defines effect kinds and their numeric
   parameters, including damage, Burn, Chill, Fortify, Tailwind, Decay,
   Conductive, Detonate, Smite, and related effects.
-- `scripts/battle/data/spell_pattern.gd` stores the relative cells that make up a
-  spell shape.
-- `scripts/battle/data/status_types.gd` defines the status enum and converts status
-  values to display names.
-- `scripts/content/spells/demo_spell_library.gd` builds the current demo spell list
-  in code. It defines spell IDs, names, shapes, element requirements, base
-  damage, and effect parameters for Fire, Ice, Earth, Wind, Lightning, and
-  Dark spells.
-- `scripts/content/spells/enemy_spell_library.gd` builds enemy spells. The
-  current wooden dummy uses Mend, which targets itself and heals it.
-- `scripts/content/encounters/test_encounter.gd` builds the current test
-  encounter by loading three wooden-dummy enemy records.
+- `scripts/battle/data/spell_pattern.gd` stores the relative cells that make up
+  a spell shape.
+- `scripts/battle/data/skill_definition.gd` and `skill_effect.gd` describe
+  enemy skills and their effects.
+- `scripts/battle/data/status_types.gd` and `ailment_types.gd` define the
+  status and ailment enums and their display names.
+- `scripts/content/spells/demo_spell_library.gd` builds the player spell list
+  in code for Fire, Ice, Earth, Wind, Lightning, and Dark.
+- `scripts/content/skills/enemy_skill_library.gd` builds enemy skills.
+- `scripts/content/spells/enemy_spell_library.gd` still builds the wooden-dummy
+  Mend spell.
+- `scripts/content/encounters/zone_encounters.gd` builds the pending map
+  encounter: terrain minor pools, the elite pack, the Inferno Being, or a
+  Human Bandit pack.
+- `scripts/content/encounters/test_encounter.gd` still builds the three
+  wooden-dummy test encounter.
+- `scripts/run/battle_balance.gd` holds reference power `P(L)`, stat curves,
+  role coefficients, and pack difficulty.
+- `scripts/run/run_config.gd` holds deck caps, XP, gold rewards, and the
+  overlevel curve.
 
 The shared scripts complement these data definitions:
 
@@ -602,31 +632,43 @@ The shared scripts complement these data definitions:
 
 ## UI scripts
 
-Battle presentation lives under `scripts/battle/ui_scene/` (template scenes in
-`scenes/battle/ui/`). Inventory UI lives under `scripts/run/ui/`.
+Battle presentation lives under `scripts/battle/ui_scene/` (scenes in
+`scenes/battle/ui/`). Inventory and the player card live under
+`scripts/run/ui/`. The live battle coordinator is
+`scripts/battle/new/battle_controller.gd`.
 
 ## Important files
 
-- `scripts/run/run_state.gd` — run autoload (gold, inventory, decks, pending modifiers).
+- `scripts/run/run_state.gd` — run autoload (gold, inventory, decks, pending modifiers, leveling).
+- `scripts/run/run_config.gd` — deck caps, XP, gold, and overlevel constants.
+- `scripts/run/battle_balance.gd` — level curves and the damage core.
 - `scenes/exploration/exploration_scene.tscn` — project main scene.
 - `scenes/run/inventory_screen.tscn` — inventory UI.
-- `scripts/battle/battle_template_controller.gd` — battle coordination + RunState hooks.
-- `scenes/battle/battle_scene_template.tscn` — battle scene.
-- `scripts/battle/ui_scene/battle_io.gd` — switches the template between
-  Chanting and Casting presentation states and emits UI input signals.
+- `scenes/battle/level_battle.tscn` — battle scene the map loads.
+- `scripts/battle/new/battle_controller.gd` — input and redraw.
+- `scripts/battle/new/battle_session.gd` — rules for one fight.
+- `scripts/battle/new/battle_flow.gd` — phase gate.
+- `scripts/battle/new/battle_setup.gd` — builds the session from `RunState`.
+- `scripts/battle/ui_scene/battle_io.gd` — switches between Chanting and
+  Casting and emits UI input signals.
 - `scripts/battle/systems/spell_matcher.gd` — board-pattern and requirement matching.
-- `scripts/battle/systems/spell_resolver.gd` — generic spell and basic-attack resolution.
+- `scripts/battle/systems/spell_resolver.gd` — player spell and basic-attack resolution.
+- `scripts/battle/systems/skill_resolver.gd` — enemy skill resolution.
 - `scripts/battle/data/battle_config.gd` — centralized balance, turn-order,
   Backlash, deadlock, and art configuration.
+- `battle.md` — current battle mechanics.
+- `docs/battle_balance_model.md` — level curves and TTK targets.
 - `scripts/shared/elements.gd` — shared element metadata and tile texture access.
 - `scripts/shared/asset_lookup.gd` — character-art texture access.
 
 ## Development notes
 
-Most demo content is generated at runtime by the battle scene rather than
-loaded from a campaign or encounter database. When changing battle behavior,
-run the project in Godot and exercise a normal round, targeted casting, a
-status interaction, a deadlock choice, and both the victory and defeat paths.
+Map encounters are built at runtime by `ZoneEncounters` from the pending
+fields on `RunState`. Spell, enemy, and item libraries are code, not a
+campaign database. When changing battle behavior, run the project in Godot and
+exercise a normal round, targeted casting, a status interaction, a deadlock
+choice, and both the victory and defeat paths back to the map.
 
-There is no automated build or release pipeline in the repository. Automated
-tests are also still pending.
+There is no automated build or release pipeline in the repository.
+`scripts/debug/balance_harness.gd` checks combat numbers inside the engine.
+Automated tests are still pending.

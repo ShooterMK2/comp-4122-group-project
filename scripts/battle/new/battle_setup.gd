@@ -3,6 +3,23 @@ extends RefCounted
 # Builds a BattleSession from the run: RunState (stats, gear, HP, decks) + an encounter.
 
 
+## Map / run entry: enemies from ZoneEncounters, terrain from RunState pending fields.
+static func create_from_run() -> BattleSession:
+	var enc := pending_encounter_definition()
+	return create(enc)
+
+
+## Runtime encounter for the current map node (not a .tres file).
+static func pending_encounter_definition() -> EncounterDefinition:
+	var enc := EncounterDefinition.new()
+	enc.id = "run_pending"
+	enc.enemies = ZoneEncounters.build_pending_encounter()
+	# Blank terrain ids → EncounterDefinition.make_terrain() reads RunState pending.
+	enc.primary_terrain_id = ""
+	enc.secondary_terrain_id = ""
+	return enc
+
+
 static func create(encounter: EncounterDefinition) -> BattleSession:
 	if encounter == null:
 		push_error("BattleSetup: no encounter given.")
@@ -12,8 +29,12 @@ static func create(encounter: EncounterDefinition) -> BattleSession:
 		push_error("BattleSetup: encounter '%s' has no enemies." % encounter.id)
 		return null
 	var state := BattleState.new(defs, encounter.make_terrain())
+	state.encounter_tier = RunState.pending_encounter_tier
 	_apply_player(state)
-	return BattleSession.new(state, _fragment_draw(), spell_loadout())
+	var session := BattleSession.new(state, _fragment_draw(), spell_loadout())
+	# Boss board-lock / Break unlock needs this link.
+	state.board = session.board
+	return session
 
 
 # The spells the player carries into battle: RunState's spell deck, capped at
@@ -47,6 +68,11 @@ static func _apply_player(state: BattleState) -> void:
 	player.is_player = true
 	player.hp = clampi(RunState.run_hp, 1, player.max_hp)
 	player.shield = snap.start_shield
+	player.damage_taken_multiplier = snap.damage_taken_multiplier
+	player.element_spell_damage_mult = snap.element_spell_damage_mult.duplicate()
+	if not is_zero_approx(snap.damage_dealt_bonus):
+		player.base_damage_output_multiplier = 1.0 + snap.damage_dealt_bonus
+		player.damage_output_multiplier = player.base_damage_output_multiplier
 	RunState.apply_pending_to_combatant(player)
 	state.player = player
 	state.player_speed = snap.speed()

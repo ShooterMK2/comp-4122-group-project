@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://bkj6ojtb5gkrr" path="res://scripts/battle/new/battle_controller.gd" id="1_8gi1x"]
 [ext_resource type="PackedScene" uid="uid://bktse2uli5q2k" path="res://scenes/battle/ui/battlefield.tscn" id="1_qr5ad"]
 [ext_resource type="PackedScene" uid="uid://boeyhivkukinj" path="res://scenes/battle/ui/battle_io.tscn" id="1_tsgdp"]
-[ext_resource type="Resource" uid="uid://tcix88mjcju5" path="res://resources/encounters/test_encounter.tres" id="2_q55g6"]
 [ext_resource type="PackedScene" uid="uid://sunla5qcbi67" path="res://scenes/battle/ui/top_panel.tscn" id="3_ky0jg"]
 [ext_resource type="PackedScene" uid="uid://cnve72bhndf7j" path="res://scenes/battle/ui/result_overlay.tscn" id="5_aitsp"]
 [ext_resource type="PackedScene" path="res://scenes/battle/ui/deadlock_overlay.tscn" id="6_q55g6"]
@@ -18,7 +17,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_8gi1x")
-encounter = ExtResource("2_q55g6")
+use_run_encounter = true
 
 [node name="Scene" type="Control" parent="." unique_id=269137693]
 custom_minimum_size = Vector2(1280, 360)

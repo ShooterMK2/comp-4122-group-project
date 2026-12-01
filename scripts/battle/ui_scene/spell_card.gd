@@ -4,7 +4,7 @@ extends Control
 
 signal clicked(definition: SpellDefinition, is_double: bool)
 
-const SHAPE_COLUMNS := 5                 # TUNABLE: must equal %ShapeGrid.columns
+const SHAPE_COLUMNS := 7                 # TUNABLE: must equal %ShapeGrid.columns
 const SIZE_CHANT := Vector2(120, 174)    # TUNABLE: compact card (includes LIFT headroom)
 const SIZE_CAST := Vector2(180, 274)     # TUNABLE: large card (includes LIFT headroom)
 const LIFT := 24.0                       # TUNABLE: rise distance; must equal %Lift offset_top at rest
@@ -15,14 +15,17 @@ var definition: SpellDefinition
 var count := 0
 var draggable := false                   # set by SpellZone
 var selectable := false                  # set by SpellZone
+var strongest := false                   # set by SpellZone: this spell has the strongest planned match
 var _tween: Tween
 
 @onready var _lift: Control = %Lift
 @onready var _body: Control = %Body
 @onready var _shape: Array[Node] = %ShapeGrid.get_children()
 
+
 func _ready() -> void:
 	_ignore_mouse(self)                   # only this root receives clicks and drags
+
 
 func _ignore_mouse(n: Node) -> void:
 	for c in n.get_children():
@@ -30,13 +33,14 @@ func _ignore_mouse(n: Node) -> void:
 			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_ignore_mouse(c)
 
+
 # projected < 0 means "unknown"
 func show_spell(def: SpellDefinition, p_count: int, projected: int, compact: bool) -> void:
 	definition = def
 	count = p_count
 	visible = true
 	custom_minimum_size = SIZE_CHANT if compact else SIZE_CAST
-	%NameLabel.text = def.display_name
+	%NameLabel.text = ("★ " if strongest else "") + def.display_name
 	var tex: Texture2D = Elements.texture_of(def.primary_element())
 	%ElementIcon.texture = tex
 	for c in _shape:
@@ -60,8 +64,13 @@ func show_spell(def: SpellDefinition, p_count: int, projected: int, compact: boo
 		%DamageLabel.text = "DMG %d" % def.base_damage
 	else:
 		%DamageLabel.text = "DMG %d > %d" % [def.base_damage, projected]
+	if strongest:
+		%DamageLabel.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+	else:
+		%DamageLabel.remove_theme_color_override("font_color")
 	%CountLabel.text = "x%d" % count
 	_body.modulate.a = DIM_ALPHA if (count == 0 and compact) else 1.0
+
 
 func set_selected(on: bool, instant: bool = false) -> void:
 	if _tween:
@@ -76,11 +85,13 @@ func set_selected(on: bool, instant: bool = false) -> void:
 	_tween.tween_property(_lift, "offset_top", top, SELECT_TIME)
 	_tween.tween_property(_lift, "offset_bottom", bottom, SELECT_TIME)
 
+
 func _gui_input(event: InputEvent) -> void:
 	if selectable and definition != null and count > 0 \
 			and event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
 		clicked.emit(definition, event.double_click)
+
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
 	if not draggable or count <= 0 or definition == null:

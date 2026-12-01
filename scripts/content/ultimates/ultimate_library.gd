@@ -1,6 +1,6 @@
 class_name UltimateLibrary
 extends RefCounted
-# Chapter-1 player ultimates. None are equipped by default.
+# Chapter-1 player ultimates. RunState equips Powerful Charge on a new run.
 
 static func all() -> Array[UltimateDefinition]:
 	var out: Array[UltimateDefinition] = []
@@ -44,7 +44,7 @@ static func fighting_spirit() -> UltimateDefinition:
 	var u := UltimateDefinition.make(
 		&"ult_fighting_spirit",
 		"Fighting Spirit",
-		"Keep yourself rose in the battle, provide ATK, DEF, SPD buff",
+		"Keep yourself rose in the battle, provide Attack, Defense, Speed buff",
 		UltimateDefinition.EffectKind.FIGHTING_SPIRIT)
 	u.buff_turns_min = 4
 	u.buff_turns_max = 7
