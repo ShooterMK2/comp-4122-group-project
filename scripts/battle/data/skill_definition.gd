@@ -54,6 +54,46 @@ static func make_ailment(p_id: StringName, p_name: String, ailment: int,
 	s.effects.append(SkillEffect.apply_ailment(ailment, duration))
 	return s
 
+## Banner names shared by every minor-rank enemy. Elite and boss skills keep their own names.
+const MINOR_HEAL_NAME := "Recovery"
+
+static func minor_attack_name(tier: AttackTier) -> String:
+	match tier:
+		AttackTier.VERY_LIGHT:
+			return "Feather Flick"
+		AttackTier.LIGHT:
+			return "Swift Cut"
+		AttackTier.MEDIUM:
+			return "Steady Strike"
+		AttackTier.HEAVY:
+			return "Crushing Blow"
+		AttackTier.VERY_HEAVY:
+			return "Cataclysm Smash"
+	return "Steady Strike"
+
+## stat: 0 ATK, 1 DEF, 2 SPD. One name per direction; the banner does not say who is targeted.
+static func minor_support_name(stat: int, is_buff: bool) -> String:
+	var label := "Attack"
+	if stat == 1:
+		label = "Defense"
+	elif stat == 2:
+		label = "Speed"
+	return "%s %s" % [label, "Up" if is_buff else "Down"]
+
+static func minor_attack(p_id: StringName, tier: AttackTier) -> SkillDefinition:
+	return make_attack(p_id, minor_attack_name(tier), tier)
+
+static func minor_heal(p_id: StringName, amount: int) -> SkillDefinition:
+	return make_heal(p_id, MINOR_HEAL_NAME, amount)
+
+static func minor_ailment(p_id: StringName, ailment: int, duration: int) -> SkillDefinition:
+	return make_ailment(p_id, AilmentTypes.ailment_name(ailment), ailment, duration)
+
+static func minor_support(p_id: StringName, target: TargetKind, stat: int,
+		is_buff: bool, turns: int) -> SkillDefinition:
+	var fx := SkillEffect.stat_buff(stat, turns) if is_buff else SkillEffect.stat_debuff(stat, turns)
+	return make_support(p_id, minor_support_name(stat, is_buff), target, [fx])
+
 func tier_power() -> int:
 	match attack_tier:
 		AttackTier.VERY_LIGHT:

@@ -140,8 +140,8 @@ vertical_alignment = 1
 
 [node name="StatusRow" type="HFlowContainer" parent="SpriteWarpper/SpriteSlot/SpriteUI" unique_id=1987979848]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 12)
-custom_maximum_size = Vector2(-1, 12)
+custom_minimum_size = Vector2(0, 20)
+custom_maximum_size = Vector2(-1, 48)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 2

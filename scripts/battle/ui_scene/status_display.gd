@@ -30,40 +30,47 @@ static func entries(c: CombatantState) -> Array[Dictionary]:
 		var n: int = c.statuses[s]
 		if n <= 0:
 			continue
+		# Break is the shield icon on the enemy card, not a chip in this row.
+		if s == StatusTypes.Status.BREAK:
+			continue
 		var nm := StatusTypes.status_name(s)
 		var key := nm.to_snake_case()
-		var tip := "%s x%d" % [nm, n]
-		if s == StatusTypes.Status.BREAK:
-			tip = "Break (%d turn(s) left)" % n
-		out.append(_entry("s_" + key, key, nm.substr(0, 2), n, tip))
+		out.append(_entry("s_" + key, key, nm.substr(0, 2), n))
 	for a in c.ailments.keys():
 		var turns: int = c.ailments[a]
 		if turns <= 0:
 			continue
 		var an := AilmentTypes.ailment_name(a)
 		var akey := an.to_snake_case()
-		var tip_a := "%s (%d turn(s))" % [an, turns]
-		if a == AilmentTypes.Ailment.SCORCH:
-			tip_a = "Scorch: %d%% max HP each turn (%d left)" % [
-				int(BattleConfig.AILMENT_SCORCH_MAX_HP_FRACTION * 100.0), turns]
-		out.append(_entry("a_" + akey, akey, an.substr(0, 2), turns, tip_a))
+		# Corner number is turns left. Status numbers above are stacks.
+		out.append(_entry("a_" + akey, akey, an.substr(0, 2), turns))
 	if c.shield > 0:
-		out.append(_entry("shield", "shield", "Sh", c.shield, "Shield x%d (cuts one hit per charge)" % c.shield))
+		var shield_entry := _entry("shield", "shield", "Sh", c.shield)
+		shield_entry["icon"] = BattleIcons.effect("shield")
+		out.append(shield_entry)
 	for i in STAT_NAMES.size():
 		if c.stat_buff_turns[i] > 0:
-			out.append(_entry("buff_%d" % i, "buff", STAT_NAMES[i].substr(0, 1) + "+", c.stat_buff_turns[i],
-				"%s up (%d turn(s))" % [STAT_NAMES[i], c.stat_buff_turns[i]]))
+			out.append(_stat_entry(i, c.stat_buff_turns[i], true))
 		if c.stat_debuff_turns[i] > 0:
-			out.append(_entry("debuff_%d" % i, "debuff", STAT_NAMES[i].substr(0, 1) + "-", c.stat_debuff_turns[i],
-				"%s down (%d turn(s))" % [STAT_NAMES[i], c.stat_debuff_turns[i]]))
+			out.append(_stat_entry(i, c.stat_debuff_turns[i], false))
 	return out
 
-static func _entry(key: String, icon_key: String, letter: String, count: int, tip: String) -> Dictionary:
+static func _stat_entry(stat: int, turns: int, is_buff: bool) -> Dictionary:
+	var entry := _entry("stat_%d_%s" % [stat, "up" if is_buff else "down"],
+			"buff" if is_buff else "debuff",
+			STAT_NAMES[stat].substr(0, 1) + ("+" if is_buff else "-"), turns)
+	entry["icon"] = BattleIcons.stat_mark(stat, is_buff)
+	entry["letter"] = ""
+	return entry
+
+static func _entry(key: String, icon_key: String, letter: String, count: int) -> Dictionary:
+	var icon := AssetLookup.status_icon(icon_key)
+	if icon == null:
+		icon = BattleIcons.effect(icon_key)
 	return {
 		"key": key,
-		"icon": AssetLookup.status_icon(icon_key),
-		"letter": letter,
+		"icon": icon,
+		"letter": "" if icon != null else letter,
 		"color": COLORS.get(icon_key, Color(0.8, 0.8, 0.8)),
 		"count": count,
-		"tooltip": tip,
 	}

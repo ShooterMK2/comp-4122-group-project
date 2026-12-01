@@ -122,20 +122,6 @@ theme_override_font_sizes/font_size = 11
 text = "0/0"
 horizontal_alignment = 2
 
-[node name="StatusScroll" type="ScrollContainer" parent="Margin/VBox/Header/Info" unique_id=1441326373]
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
-mouse_filter = 2
-horizontal_scroll_mode = 0
-
-[node name="StatusLabel" type="Label" parent="Margin/VBox/Header/Info/StatusScroll" unique_id=1831811805]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-text = "-"
-autowrap_mode = 3
-
 [node name="ChargeBlock" type="VBoxContainer" parent="Margin/VBox/Header/Info" unique_id=138212931]
 unique_name_in_owner = true
 layout_mode = 2
@@ -144,14 +130,31 @@ theme_override_constants/separation = 2
 
 [node name="ChargeBar" type="ProgressBar" parent="Margin/VBox/Header/Info/ChargeBlock" unique_id=839792580]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 12)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 mouse_filter = 2
 show_percentage = false
 
 [node name="ChargeLabel" type="Label" parent="Margin/VBox/Header/Info/ChargeBlock" unique_id=1244705009]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 14)
+visible = false
+custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "Charge"
+text = ""
+
+[node name="StatusScroll" type="ScrollContainer" parent="Margin/VBox/Header/Info" unique_id=1441326373]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+mouse_filter = 2
+horizontal_scroll_mode = 0
+
+[node name="StatusLabel" type="Label" parent="Margin/VBox/Header/Info/StatusScroll" unique_id=1831811805]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+text = ""
+autowrap_mode = 3

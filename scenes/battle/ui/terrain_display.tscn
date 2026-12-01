@@ -3,8 +3,8 @@
 [ext_resource type="PackedScene" uid="uid://bakkb0y25me8e" path="res://scenes/battle/ui/terrain_chip.tscn" id="1_ki7y1"]
 
 [node name="TerrainDisplay" type="PanelContainer" unique_id=585887848]
-offset_right = 146.0
-offset_bottom = 48.0
+offset_right = 50.0
+offset_bottom = 50.0
 
 [node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=135449209]
 layout_mode = 2

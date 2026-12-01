@@ -21,39 +21,33 @@ static func soldier_i() -> EnemyDefinition:
 	return _make("Soldier I", EnemyDefinition.Rank.MINOR, &"soldier_i",
 			Color(0.55, 0.42, 0.32),
 			[E.FIRE, E.ICE, E.LIGHTNING], [E.WIND], [
-				SkillDefinition.make_support(&"sol_i_rally", "Rally Atk", TK.ALLY_ELITE, [
-					SkillEffect.stat_buff(0, 3),
-				]),
-				SkillDefinition.make_attack(&"sol_i_vl1", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_i_vl2", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_i_vl3", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_i_light", "Pike Jab", Tier.LIGHT),
+				SkillDefinition.minor_support(&"sol_i_rally", TK.ALLY_ELITE, 0, true, 3),
+				SkillDefinition.minor_attack(&"sol_i_vl1", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_i_vl2", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_i_vl3", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_i_light", Tier.LIGHT),
 			], {"hp": 0.90, "atk": 0.95, "def": 0.95, "spd": 1.05})
 
 static func soldier_ii() -> EnemyDefinition:
 	return _make("Soldier II", EnemyDefinition.Rank.MINOR, &"soldier_ii",
 			Color(0.48, 0.50, 0.58),
 			[E.ICE, E.EARTH, E.LIGHTNING], [E.DARK], [
-				SkillDefinition.make_support(&"sol_ii_guard", "Rally Def", TK.ALLY_ELITE, [
-					SkillEffect.stat_buff(1, 3),
-				]),
-				SkillDefinition.make_attack(&"sol_ii_vl1", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_ii_vl2", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_ii_vl3", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_ii_light", "Shield Bash", Tier.LIGHT),
+				SkillDefinition.minor_support(&"sol_ii_guard", TK.ALLY_ELITE, 1, true, 3),
+				SkillDefinition.minor_attack(&"sol_ii_vl1", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_ii_vl2", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_ii_vl3", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_ii_light", Tier.LIGHT),
 			], {"hp": 1.00, "atk": 0.90, "def": 1.10, "spd": 0.95})
 
 static func soldier_iii() -> EnemyDefinition:
 	return _make("Soldier III", EnemyDefinition.Rank.MINOR, &"soldier_iii",
 			Color(0.42, 0.55, 0.45),
 			[E.ICE, E.WIND, E.LIGHTNING], [E.EARTH], [
-				SkillDefinition.make_support(&"sol_iii_haste", "Rally Spd", TK.ALLY_ELITE, [
-					SkillEffect.stat_buff(2, 3),
-				]),
-				SkillDefinition.make_attack(&"sol_iii_vl1", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_iii_vl2", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_iii_vl3", "Skirmish", Tier.VERY_LIGHT),
-				SkillDefinition.make_attack(&"sol_iii_light", "Quick Cut", Tier.LIGHT),
+				SkillDefinition.minor_support(&"sol_iii_haste", TK.ALLY_ELITE, 2, true, 3),
+				SkillDefinition.minor_attack(&"sol_iii_vl1", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_iii_vl2", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_iii_vl3", Tier.VERY_LIGHT),
+				SkillDefinition.minor_attack(&"sol_iii_light", Tier.LIGHT),
 			], {"hp": 0.85, "atk": 1.00, "def": 0.90, "spd": 1.20})
 
 static func inferno_being() -> EnemyDefinition:
