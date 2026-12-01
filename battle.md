@@ -58,7 +58,7 @@ The turn has two phases. **Chanting** places fragments and builds a plan. **Cast
 
 1. Clear the ultimate flag and set the player's damage-output multiplier back to the gear base (`base_damage_output_multiplier`).
 2. Age special tiles. A tile is removed when this advance raises its age to 5.
-3. Tick temporary ATK/DEF/SPD timers down by 1 on the player and on every enemy.
+3. Tick the player's ATK/DEF/SPD stacks. Each stack loses 1 turn and is removed at 0. Enemy stacks wait for that enemy's own turn.
 4. If Shock is active, roll 20%. On a skip, the turn ends here: no draw, no new special tiles, and end-of-turn effects still run.
 5. Otherwise draw `max(1, 4 - Overload debt)` fragments, then clear the debt.
 6. If no fragment has been placed, the queue is empty, the hand is not empty, and no hand fragment fits the board in any rotation, open the deadlock choice (section 11) and stop.
@@ -72,13 +72,14 @@ Weaken, Slow, Expose, Poison, and Scorch on the player still apply on a turn tha
 
 ### Enemy turn
 
-1. **Broken** — skip the action and spend 1 Break. No Corruption trigger.
-2. Else **Frozen** — skip the action and spend 1 Freeze. No Corruption trigger.
-3. Else **Shock** — 20% chance to skip the action. No Corruption trigger.
-4. Else, if the enemy has Corruption, deal it and spend 1 stack, then resolve the chosen skill if the enemy is still alive.
-5. If the action was skipped and this unit has a scripted behavior, its AI clock still advances.
-6. End-of-turn Burn, Decay, Chill, Poison, Scorch, and ailment ticks.
-7. If Corruption triggered, the player heals.
+1. Tick that enemy's ATK/DEF/SPD stacks before the action. Each stack loses 1 turn and is removed at 0.
+2. **Broken** — skip the action and spend 1 Break. No Corruption trigger.
+3. Else **Frozen** — skip the action and spend 1 Freeze. No Corruption trigger.
+4. Else **Shock** — 20% chance to skip the action. No Corruption trigger.
+5. Else, if the enemy has Corruption, deal it and spend 1 stack, then resolve the chosen skill if the enemy is still alive.
+6. If the action was skipped and this unit has a scripted behavior, its AI clock still advances.
+7. End-of-turn Burn, Decay, Chill, Poison, Scorch, and ailment ticks.
+8. If Corruption triggered, the player heals.
 
 ## 3. Fragments, board, and matching
 
@@ -87,7 +88,7 @@ Weaken, Slow, Expose, Poison, and Scorch on the player still apply on a turn tha
 | Board | 10 × 10 |
 | Placement | Every cell of the fragment must be in bounds, empty, and unlocked |
 | Rotation | Clockwise with `R` or right-click on the fragment |
-| Locked cells | Block placement and are skipped by the matcher. Boss ult locks 2 cells. Locks clear when that boss becomes Broken |
+| Locked cells | Block placement and are skipped by the matcher. Tiles on a locked cell do not count toward the basic attack. Boss ult locks 2 cells. Locks clear when that boss becomes Broken |
 | Universal | Fills missing element counts. One Universal covers one missing required tile |
 | Patterns | Every spell is tested at all 4 rotations |
 | Auto plan | Non-overlapping matches. Rank is projected damage, then more cells, then higher base, then earlier in the deck |
@@ -268,7 +269,7 @@ Gap is `max(0, strongest enemy level − player level)`. At gap 0 the multiplier
 
 ### Basic board attack
 
-Resolved only when **End Turn** is pressed, against the current target, from tiles still occupied.
+Resolved only when **End Turn** is pressed, against the current target, from occupied tiles that are not locked.
 
 ```text
 C = tile count × 0.25 / 5
@@ -289,11 +290,10 @@ damage = ceil(
     × Weaken multiplier
     × defence multiplier
     × overlevel multiplier
-    × random[0.90 .. 1.15]
-    × Broken multiplier)
+    × random[0.90 .. 1.15])
 ```
 
-No terrain ATK, no elemental table, no ultimate multiplier, and no flat spell bonus. Broken is `2.45` when the defender is Broken. Shield and Expose still apply in `take_damage`. The integer powers 1 / 2 / 4 / 7 / 10 in `BattleConfig` are not used by this formula.
+No terrain ATK, no elemental table, no ultimate multiplier, no flat spell bonus, and no Broken multiplier. Shield and Expose still apply in `take_damage`. The integer powers 1 / 2 / 4 / 7 / 10 in `BattleConfig` are not used by this formula.
 
 The intent plaque previews `ceil(core × ATK multiplier × power multiplier)` only. It does not include defence, Weaken, overlevel, or random.
 
@@ -355,7 +355,7 @@ Units with an empty `behavior_id` are minors. On battle round \(T\) they use `sk
 | Skill kind | Behaviour |
 |---|---|
 | **Attack** | Section 4. Target is the player |
-| **Heal** | Flat HP, usually on self. Not scaled by \(P(L)\) |
+| **Heal** | `ceil(10% of the target's max HP)`, usually on self |
 | **Support** | ATK, DEF, or SPD buff or debuff for a number of turns. Target is the player, self, or the living elite |
 | **Status ailment** | Apply one ailment. Duration stacks on reapply. No attack damage |
 
@@ -377,10 +377,10 @@ Burn and Scorch can both be active. The UI labels them separately.
 | Enemy | Pool | Weak | Strong | Cycle |
 |---|---|---|---|---|
 | Human Bandit | None, and karma | Fire, Lightning | — | Light attack, DEF debuff 3t, Light attack |
-| Frost Hare | Snow | Fire | Ice | Light attack, Slow 3t, Light attack |
-| Magma Beetle | Volcano | Ice, Wind | Fire, Earth | Medium attack, Heavy attack, self DEF buff 3t |
+| Frost Hare | Snow | Fire, Earth | Ice | Light attack, Slow 3t, Light attack |
+| Magma Beetle | Volcano | Ice, Wind, Lightning | Fire, Earth | Medium attack, Heavy attack, self DEF buff 3t |
 
-If an enemy has any strength, it must also have a weakness.
+Every enemy has more weaknesses than strengths. A listed strength is never also a weakness.
 
 ## 7. Break, charge, and ultimate
 
@@ -389,7 +389,7 @@ If an enemy has any strength, it must also have a weakness.
 1. A damaging hit whose element is in the target's weaknesses increments that target's Break counter. Hits while already Broken do not.
 2. A minor breaks after a random threshold of 3–5 weakness hits. Elite and boss use 6–9.
 3. Broken lasts 2 skipped actions. Each skipped action spends 1 Break stack. The counter resets when the last stack is spent.
-4. A Broken target takes ×2.45 from spells, the basic attack, splash, direct status damage, enemy Attack skills, and Crowd Control.
+4. A Broken target takes ×2.45 from spells, the basic attack, splash, direct status damage, and Crowd Control. Enemy Attack skills do not use Broken.
 5. Breaking the boss clears every locked board cell.
 
 ### Charge
@@ -476,10 +476,10 @@ A tile that is not matched stays for 5 player turns, including the turn it appea
 | Tile | On match |
 |---|---|
 | Heal | `ceil(caster max HP × 0.10)` restored to the caster |
-| ATK/DEF/SPD buff | That stat ×1.60 for 3 extra turns. Clears a debuff of the same stat |
-| ATK/DEF/SPD debuff | That stat ×0.40 on the spell target for 3 extra turns. Clears a buff of the same stat |
+| ATK/DEF/SPD buff | One stack of +60% on that stat for 3 turns |
+| ATK/DEF/SPD debuff | One stack of −60% on that stat for 3 turns |
 
-Each consumed special grants 6 charge. Tile turns add to the existing timer. They use the same ±60% slot as enemy skill mods, so the two do not stack into a larger multiplier.
+Each consumed special grants 6 charge. A new application adds another stack. It does not replace the one already there. Two ATK buffs are ×2.20 (`1 + 0.60 × 2`). A buff stack and a debuff stack on the same stat cancel in the multiplier (`1 + 0.60 × (buffs − debuffs)`), and the result does not drop below ×0.10. Each stack ticks at the start of that unit's turn, before they act.
 
 ## 10. Overload
 
@@ -543,7 +543,7 @@ Then Very Light ×3, then Light. Every 10th action heals the living elite for 5%
 
 ### The Inferno Being
 
-Weak to Ice and Wind. Strong to Fire and Dark. Kind bias HP ×1.70, ATK ×1.35, DEF ×1.20, SPD ×0.90.
+Weak to Ice, Wind, and Earth. Strong to Fire and Dark. Kind bias HP ×1.70, ATK ×1.35, DEF ×1.20, SPD ×0.90.
 
 Cycle: Medium, Medium, Heavy, random self ATK/DEF/SPD buff for 3 turns, Medium, Medium, Scorch 3 turns.
 

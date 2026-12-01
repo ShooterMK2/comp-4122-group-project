@@ -69,7 +69,7 @@ static func get_intent_from_skill(skill: SkillDefinition,
 			damage = preview_attack_damage(skill, caster)
 			kind_name = "ATTACK/%s" % skill.tier_label()
 		SkillDefinition.SkillKind.HEAL:
-			heal = skill.heal_amount
+			heal = SkillResolver.heal_amount_for(caster)
 		SkillDefinition.SkillKind.SUPPORT:
 			kind_name = "SUPPORT"
 		SkillDefinition.SkillKind.STATUS_AILMENT:

@@ -23,7 +23,7 @@ func show_entry(e: Dictionary) -> void:
 	%Count.offset_top = -12.0
 	%Count.offset_right = -1.0
 	%Count.offset_bottom = 0.0
-	tooltip_text = ""
+	tooltip_text = str(e.get("tooltip", ""))
 	var plate := StyleBoxFlat.new()
 	plate.bg_color = Color(0.08, 0.08, 0.1, 0.72)
 	plate.set_corner_radius_all(2)

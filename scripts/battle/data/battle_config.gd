@@ -91,7 +91,8 @@ const BACKLASH_PROGRESSION_FRACTION := 0.05 # ... + this * max HP per earlier Ba
 const BACKLASH_MIN_HP_AFTER := 1            # Backlash is refused if it would leave you below this
 
 # ---------- Speed / turn order ----------
-const DUMMY_HEAL_PER_TURN := 10    # Mend: HP a dummy heals on each of its actions
+const DUMMY_HEAL_PER_TURN := 10    # Legacy Mend anchor; live enemy heals use ENEMY_HEAL_MAX_HP_FRACTION
+const ENEMY_HEAL_MAX_HP_FRACTION := 0.10
 const SHIELD_DAMAGE_REDUCTION := 0.40 # Shield reduces one incoming attack by 40%
 
 # ---------- Enemy skill attack tiers (legacy ints; live damage uses BattleBalance coefs) ----------

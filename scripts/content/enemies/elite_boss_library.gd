@@ -55,7 +55,7 @@ static func inferno_being() -> EnemyDefinition:
 			&"inferno_random_buff", "Ember Guard", TK.SELF, [])
 	return _make("The Inferno Being", EnemyDefinition.Rank.BOSS, &"inferno_being",
 			Color(0.85, 0.28, 0.12),
-			[E.ICE, E.WIND], [E.FIRE, E.DARK], [
+			[E.ICE, E.WIND, E.EARTH], [E.FIRE, E.DARK], [
 				SkillDefinition.make_attack(&"inf_med1", "Magma Claw", Tier.MEDIUM),
 				SkillDefinition.make_attack(&"inf_med2", "Magma Claw", Tier.MEDIUM),
 				SkillDefinition.make_attack(&"inf_heavy", "Lava Smash", Tier.HEAVY),
@@ -89,8 +89,8 @@ static func _make(display_name: String, rank: EnemyDefinition.Rank, behavior: St
 	e.speed_mult = float(mults.get("spd", 1.0))
 	e.elemental_weaknesses = _to_int_array(weak)
 	e.elemental_strengths = _to_int_array(strong)
-	if e.elemental_strengths.size() > 0 and e.elemental_weaknesses.is_empty():
-		push_error("EliteBossLibrary: %s has strengths but no weakness" % display_name)
+	if e.elemental_weaknesses.size() <= e.elemental_strengths.size():
+		push_error("EliteBossLibrary: %s needs more weaknesses than strengths" % display_name)
 	for s in skills:
 		if s is SkillDefinition:
 			e.skills.append(s)

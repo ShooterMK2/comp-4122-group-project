@@ -81,9 +81,7 @@ func begin_player_turn() -> bool:
 	state.ultimate_active = false
 	state.player.set_damage_output_multiplier(state.player.base_damage_output_multiplier)
 	board.advance_special_tiles()
-	state.player.advance_stat_tile_turn()
-	for enemy in state.enemies:
-		enemy.advance_stat_tile_turn()
+	state.player.advance_stat_timers()
 	state.ensure_valid_target()
 	say("round", "--- Your turn (round %d) ---" % state.turn)
 	if SkillResolver.should_shock_skip(state.player):

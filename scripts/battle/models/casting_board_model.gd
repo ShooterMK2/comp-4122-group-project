@@ -133,8 +133,8 @@ func spawn_special_tiles() -> Array[int]:
 
 func filled_count() -> int:
 	var n := 0
-	for t in _tiles:
-		if t != EMPTY:
+	for i in _tiles.size():
+		if _tiles[i] != EMPTY and _locked[i] == 0:
 			n += 1
 	return n
 

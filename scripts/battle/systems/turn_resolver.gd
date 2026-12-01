@@ -24,6 +24,7 @@ static func run_enemy_action(state: BattleState, i: int, _log: Array[String]) ->
 	var e := state.enemies[i]
 	if e.is_dead():
 		return
+	e.advance_stat_timers()
 	var corruption_triggered := 0
 	var skipped := false
 

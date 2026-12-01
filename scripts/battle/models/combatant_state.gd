@@ -20,8 +20,9 @@ var base_damage_output_multiplier := 1.0
 var damage_taken_multiplier := 1.0
 ## Additive spell damage by element this battle (0.2 = +20%; may be negative).
 var element_spell_damage_mult: Dictionary = {}
-var stat_buff_turns: Array[int] = [0, 0, 0]
-var stat_debuff_turns: Array[int] = [0, 0, 0]
+## Per stat (ATK, DEF, SPD): each entry is one stack's remaining turns.
+var stat_buff_stacks: Array = []
+var stat_debuff_stacks: Array = []
 var elemental_weaknesses: Array[int] = []
 var elemental_strengths: Array[int] = []
 var shield := 0
@@ -49,6 +50,8 @@ func _init(p_name: String = "", p_max_hp: int = 1, p_level: int = 1,
 	level = p_level
 	attack = p_attack
 	defence = p_defence
+	stat_buff_stacks = [[], [], []]
+	stat_debuff_stacks = [[], [], []]
 
 static func from_definition(definition: CombatantDefinition,
 		name_override: String = "") -> CombatantState:
@@ -116,8 +119,8 @@ func duplicate_state() -> CombatantState:
 	c.base_damage_output_multiplier = base_damage_output_multiplier
 	c.damage_taken_multiplier = damage_taken_multiplier
 	c.element_spell_damage_mult = element_spell_damage_mult.duplicate()
-	c.stat_buff_turns = stat_buff_turns.duplicate()
-	c.stat_debuff_turns = stat_debuff_turns.duplicate()
+	c.stat_buff_stacks = _copy_stat_stacks(stat_buff_stacks)
+	c.stat_debuff_stacks = _copy_stat_stacks(stat_debuff_stacks)
 	c.hp = hp
 	c.shield = shield
 	c.statuses = statuses.duplicate()
@@ -168,32 +171,38 @@ func incoming_ailment_multiplier() -> float:
 	return 1.0
 
 func apply_stat_tile(stat: int, is_buff: bool) -> void:
-	if stat < 0 or stat >= stat_buff_turns.size():
-		return
-	var own_turns: Array[int] = stat_buff_turns if is_buff else stat_debuff_turns
-	var opposite_turns: Array[int] = stat_debuff_turns if is_buff else stat_buff_turns
-	opposite_turns[stat] = 0
-	own_turns[stat] += BattleConfig.SPECIAL_TILE_EFFECT_TURNS
-	_refresh_stat_multipliers()
+	apply_stat_mod(stat, is_buff, BattleConfig.SPECIAL_TILE_EFFECT_TURNS)
 
 func apply_stat_mod(stat: int, is_buff: bool, turns: int) -> void:
-	if stat < 0 or stat >= stat_buff_turns.size() or turns <= 0:
+	if stat < 0 or stat > 2 or turns <= 0:
 		return
-	var own_turns: Array[int] = stat_buff_turns if is_buff else stat_debuff_turns
-	var opposite_turns: Array[int] = stat_debuff_turns if is_buff else stat_buff_turns
-	opposite_turns[stat] = 0
-	own_turns[stat] = maxi(own_turns[stat], turns)
+	var stacks: Array = stat_buff_stacks if is_buff else stat_debuff_stacks
+	var row: Array = stacks[stat]
+	row.append(turns)
+	stacks[stat] = row
 	_refresh_stat_multipliers()
 
-func advance_stat_tile_turn() -> void:
-	for stat in stat_buff_turns.size():
-		stat_buff_turns[stat] = maxi(0, stat_buff_turns[stat] - 1)
-		stat_debuff_turns[stat] = maxi(0, stat_debuff_turns[stat] - 1)
+## Drop one turn from every stack. A stack at 0 is removed. Call at the start of this unit's turn.
+func advance_stat_timers() -> void:
+	stat_buff_stacks = _tick_stat_stacks(stat_buff_stacks)
+	stat_debuff_stacks = _tick_stat_stacks(stat_debuff_stacks)
 	_refresh_stat_multipliers()
+
+func stat_stack_count(stat: int, is_buff: bool) -> int:
+	if stat < 0 or stat > 2:
+		return 0
+	var stacks: Array = stat_buff_stacks if is_buff else stat_debuff_stacks
+	return (stacks[stat] as Array).size()
+
+func stat_stack_turns(stat: int, is_buff: bool) -> Array:
+	if stat < 0 or stat > 2:
+		return []
+	var stacks: Array = stat_buff_stacks if is_buff else stat_debuff_stacks
+	return (stacks[stat] as Array).duplicate()
 
 func clear_stat_tiles() -> void:
-	stat_buff_turns = [0, 0, 0]
-	stat_debuff_turns = [0, 0, 0]
+	stat_buff_stacks = [[], [], []]
+	stat_debuff_stacks = [[], [], []]
 	_refresh_stat_multipliers()
 
 func set_damage_output_multiplier(multiplier: float) -> void:
@@ -205,11 +214,32 @@ func _refresh_stat_multipliers() -> void:
 	speed_multiplier = _stat_multiplier(2)
 
 func _stat_multiplier(stat: int) -> float:
-	if stat_buff_turns[stat] > 0:
-		return 1.0 + BattleConfig.SPECIAL_TILE_STAT_MULTIPLIER
-	if stat_debuff_turns[stat] > 0:
-		return 1.0 - BattleConfig.SPECIAL_TILE_STAT_MULTIPLIER
-	return 1.0
+	var nets := stat_stack_count(stat, true) - stat_stack_count(stat, false)
+	return maxf(0.1, 1.0 + BattleConfig.SPECIAL_TILE_STAT_MULTIPLIER * float(nets))
+
+static func _copy_stat_stacks(src: Array) -> Array:
+	var out: Array = []
+	for row in src:
+		var copy: Array = []
+		for t in row:
+			copy.append(int(t))
+		out.append(copy)
+	while out.size() < 3:
+		out.append([])
+	return out
+
+static func _tick_stat_stacks(src: Array) -> Array:
+	var out: Array = []
+	for row in src:
+		var left: Array = []
+		for t in row:
+			var n := int(t) - 1
+			if n > 0:
+				left.append(n)
+		out.append(left)
+	while out.size() < 3:
+		out.append([])
+	return out
 
 func is_broken() -> bool:
 	return get_status(StatusTypes.Status.BREAK) > 0

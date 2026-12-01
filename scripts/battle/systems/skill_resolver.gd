@@ -5,7 +5,7 @@ extends RefCounted
 const K := SkillEffect.Kind
 const A := AilmentTypes.Ailment
 
-# damage = ceil(C_tier * P(L) * ATK/ATK_ref * atk_mult * weaken * defence * random * Broken)
+# damage = ceil(C_tier * P(L) * ATK/ATK_ref * atk_mult * weaken * defence * random)
 # defence_mult uses the same curve as player spells; random uses DAMAGE_RANDOM_MIN/MAX.
 static func attack_damage(skill: SkillDefinition, caster: CombatantState,
 		defender: CombatantState = null, terrain: TerrainDefinition = null,
@@ -22,7 +22,6 @@ static func attack_damage(skill: SkillDefinition, caster: CombatantState,
 				caster, defender, Elements.Element.NONE, terrain)
 	raw *= DamageCalculator.overlevel_multiplier_of(caster, defender)
 	raw *= randf_range(BattleConfig.DAMAGE_RANDOM_MIN, BattleConfig.DAMAGE_RANDOM_MAX)
-	raw *= DamageCalculator.broken_multiplier_of(defender)
 	return maxi(0, ceili(raw))
 
 static func resolve_target(skill: SkillDefinition, caster: CombatantState,
@@ -54,7 +53,7 @@ static func cast(skill: SkillDefinition, caster: CombatantState, chosen: Combata
 				dealt = res["hp"] + res["absorbed"]
 			notes.append("%s (%d dmg)" % [skill.tier_label(), dealt])
 		SkillDefinition.SkillKind.HEAL:
-			var healed := target.heal(skill.heal_amount)
+			var healed := target.heal(heal_amount_for(target))
 			notes.append("heals %d HP" % healed)
 		SkillDefinition.SkillKind.SUPPORT, SkillDefinition.SkillKind.STATUS_AILMENT:
 			pass
@@ -77,6 +76,11 @@ static func cast(skill: SkillDefinition, caster: CombatantState, chosen: Combata
 		caster.display_name, skill.display_name, on,
 		(" | " + ", ".join(notes)) if not notes.is_empty() else ""])
 	return dealt
+
+static func heal_amount_for(target: CombatantState) -> int:
+	if target == null:
+		return 1
+	return maxi(1, ceili(float(target.max_hp) * BattleConfig.ENEMY_HEAL_MAX_HP_FRACTION))
 
 static func should_shock_skip(c: CombatantState) -> bool:
 	if not c.has_ailment(A.SHOCK):

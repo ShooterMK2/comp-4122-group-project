@@ -49,19 +49,27 @@ static func entries(c: CombatantState) -> Array[Dictionary]:
 		shield_entry["icon"] = BattleIcons.effect("shield")
 		out.append(shield_entry)
 	for i in STAT_NAMES.size():
-		if c.stat_buff_turns[i] > 0:
-			out.append(_stat_entry(i, c.stat_buff_turns[i], true))
-		if c.stat_debuff_turns[i] > 0:
-			out.append(_stat_entry(i, c.stat_debuff_turns[i], false))
+		if c.stat_stack_count(i, true) > 0:
+			out.append(_stat_entry(i, c.stat_stack_count(i, true), true, c.stat_stack_turns(i, true)))
+		if c.stat_stack_count(i, false) > 0:
+			out.append(_stat_entry(i, c.stat_stack_count(i, false), false, c.stat_stack_turns(i, false)))
 	return out
 
-static func _stat_entry(stat: int, turns: int, is_buff: bool) -> Dictionary:
+static func _stat_entry(stat: int, stacks: int, is_buff: bool, turns: Array) -> Dictionary:
 	var entry := _entry("stat_%d_%s" % [stat, "up" if is_buff else "down"],
 			"buff" if is_buff else "debuff",
-			STAT_NAMES[stat].substr(0, 1) + ("+" if is_buff else "-"), turns)
+			STAT_NAMES[stat].substr(0, 1) + ("+" if is_buff else "-"), stacks)
 	entry["icon"] = BattleIcons.stat_mark(stat, is_buff)
 	entry["letter"] = ""
+	var sign := "+" if is_buff else "-"
+	entry["tooltip"] = "%s %s60%% x%d (%s)" % [STAT_NAMES[stat], sign, stacks, _turns(turns)]
 	return entry
+
+static func _turns(turns: Array) -> String:
+	var parts: Array[String] = []
+	for t in turns:
+		parts.append("%dt" % int(t))
+	return ", ".join(parts)
 
 static func _entry(key: String, icon_key: String, letter: String, count: int) -> Dictionary:
 	var icon := AssetLookup.status_icon(icon_key)

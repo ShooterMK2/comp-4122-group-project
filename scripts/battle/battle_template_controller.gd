@@ -197,9 +197,7 @@ func _start_turn() -> void:
 	state.ultimate_active = false
 	state.player.set_damage_output_multiplier(state.player.base_damage_output_multiplier)
 	board.advance_special_tiles()
-	state.player.advance_stat_tile_turn()
-	for enemy in state.enemies:
-		enemy.advance_stat_tile_turn()
+	state.player.advance_stat_timers()
 	state.ensure_valid_target()
 	_casting = false
 	_selected_spell = null
