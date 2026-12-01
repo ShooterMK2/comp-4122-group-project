@@ -65,7 +65,8 @@ static func grant_reward(reward: Dictionary) -> bool:
 			RunState.add_gold(reward["amount"])
 			return true
 		RewardType.FRAGMENT:
-			return RunState.grant_fragment(reward["resource"])
+			var err = RunState.grant_fragment(reward["resource"])
+			return err == ""
 		RewardType.SPELL:
 			return RunState.grant_spell(reward["resource"])
 		RewardType.EQUIPMENT:
