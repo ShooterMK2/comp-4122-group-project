@@ -1,8 +1,10 @@
 class_name FragmentLibrary
 extends RefCounted
-# Fragment templates from spell_and_fragment_design.md.
+# Fragment templates from spell_and_fragment_design_v2.md (10x10 board revision).
 #  - 30 shared patterns (9 Common, 15 Rare, 6 Epic): shape only, "X" = the chosen element.
-#  - 18 Core fragments (3 per element): fixed shapes, boss rewards.
+#    Epics are now 10-14 tiles within 5x5.
+#  - 18 Core fragments (3 per element): fixed shapes, boss rewards. Now 8-12 tiles within 5x5.
+#    Some ids keep their old names for compatibility (see comments).
 
 const E := Elements.Element
 const ELEMENT_LETTERS := {
@@ -41,70 +43,67 @@ const RARE := {
 	&"fork": ["Fork", ["X . . X", "X X X X", ". X . .", ". X . ."]],
 }
 
+# Epics: 10-14 tiles, max 5x5.
 const EPIC := {
 	&"great_stair": ["Great Stair", [
-		"X X . . . . .", ". X X . . . .", ". . X X . . .", ". . . X X . .",
-		". . . . X X .", ". . . . . X X", ". . . . . . X"]],
+		"X X . . .", "X X X . .", ". . X X .", ". . . X X", ". . . . X"]],
 	&"ladder": ["Ladder", [
-		"X . . . . . X", "X X X X X X X", "X . . . . . X", "X X X X X X X", "X . . . . . X"]],
+		"X . . . X", "X X X X X", "X . . . X", "X X X X X"]],
 	&"lattice": ["Lattice", [
-		". X . X .", "X X X X X", ". X . X .", "X X X X X", ". X . X ."]],
+		". X . X", "X X X X", ". X . X", "X X X X"]],
 	&"chevron": ["Chevron", [
-		"X X . . .", ". X X . .", ". . X X .", ". . . X X", ". . X X .", ". X X . .", "X X . . ."]],
+		"X X . .", ". X X .", ". . X X", ". X X .", "X X . ."]],
 	&"switchback": ["Switchback", [
-		"X X X X X", "X . . . .", "X X X X X", ". . . . X", "X X X X X"]],
+		"X X X X", "X . . .", "X X X X", ". . . X", "X X X X"]],
 	&"offset_slabs": ["Offset Slabs", [
-		"X X X X . . .", "X X X X . . .", ". . . X X X X", ". . . X X X X"]],
+		"X X X . .", "X X X . .", ". . X X X", ". . X X X"]],
 }
 
 # id -> [display name, element letter, rows]
+# Core fragments: 8-12 tiles, max 5x5.
 const CORE := {
 	# Fire
-	&"pyre_crown": ["Pyre Crown", "F", [
-		". . . F . . .", ". F . F . F .", ". F . F . F .", "F F F F F F F"]],
-	&"comet": ["Comet", "F", [
-		". F . .", ". F . .", ". F . .", ". F F .", "F F F F", "F F F F", ". F F ."]],
-	&"sun_heart": ["Sun Heart", "F", [
-		". . F . .", ". F F F .", "F F . F F", ". F F F .", ". . F . ."]],
+	&"pyre_crown": ["Pyre Wing", "F", [   # id kept; critical shape of Phoenix Pyre
+		". . F", "F . F", "F . F", "F F F", ". F F"]],
+	&"comet": ["Comet", "F", [            # contains Fireball
+		". F F .", "F F F F", "F F F .", "F F F ."]],
+	&"sun_heart": ["Sun Heart", "F", [    # critical shape of Supernova
+		". . F . .", ". . F . .", "F F F F F", ". . F . .", ". . F . ."]],
 	# Ice
-	&"snow_crystal": ["Snow Crystal", "I", [
-		". . . I . . .", ". . . I . . .", ". . I I I . .", "I I I I I I I",
-		". . I I I . .", ". . . I . . .", ". . . I . . ."]],
-	&"glacier_bulwark": ["Glacier Bulwark", "I", [
-		". . I I I . .", ". I I I I I .", ". I . . . I .", ". I . . . I .",
-		"I I . . . I I", "I I . . . I I"]],
-	&"rime_lance": ["Rime Lance", "I", [
-		". . . I . . .", ". . I I I . .", ". I I I I I .", "I I I I I I I",
-		". . . I . . .", ". . . I . . ."]],
+	&"snow_crystal": ["Frost Core", "I", [      # id kept; critical shape of Absolute Zero
+		"I I I I I", ". . I . .", "I I I I I"]],
+	&"glacier_bulwark": ["Bastion Wall", "I", [ # id kept; critical shape of Frozen Citadel
+		"I I I I I", "I . . . I", "I . . . I"]],
+	&"rime_lance": ["Rime Lance", "I", [        # contains Ice Lance
+		"I I I .", ". I I .", "I I I I", ". . I ."]],
 	# Earth
-	&"titan_torso": ["Titan Torso", "E", [
-		"E E E E E E E", "E . E E E . E", "E . E E E . E"]],
-	&"quarry_heap": ["Quarry Heap", "E", [
-		". . E .", ". E E E", ". . E E", ". E E E", "E E E E"]],
-	&"obelisk_anchor": ["Obelisk Anchor", "E", [
-		". . E E E . .", ". . E E E . .", "E E E E E E E", ". . E E E . .", ". . E E E . ."]],
+	&"titan_torso": ["Titan Torso", "E", [      # critical shape of Colossus
+		". E E E .", "E E E E E", "E . E . E"]],
+	&"quarry_heap": ["Quarry Heap", "E", [      # contains Avalanche
+		". E E E", ". . E E", ". E E E", "E E E E"]],
+	&"obelisk_anchor": ["Peak Stone", "E", [    # id kept; critical shape of Mountain
+		". . E . .", ". E E E .", "E E E E E"]],
 	# Wind
-	&"storm_rim": ["Storm Rim", "W", [
-		"W W W W W W W", ". . . . . . W", ". . . . . . W", ". . . . . . W",
-		". . . . . . W", ". . . . . . W", "W W W W W W W"]],
-	&"spooled_ribbon": ["Spooled Ribbon", "W", [
-		"W . . . . . .", "W W W W . . .", "W . . . . . .", "W . . . . . .", "W W W W W W W"]],
-	&"inner_eye": ["Inner Eye", "W", [
-		"W W W W W", ". W W . W", ". . W . W", ". . W W ."]],
+	&"storm_rim": ["Storm Cap", "W", [          # id kept; critical shape of Eye of the Storm
+		"W W W W W", ". W W W ."]],
+	&"spooled_ribbon": ["Spooled Ribbon", "W", [ # contains Breeze
+		"W W W", "W W W", "W W ."]],
+	&"inner_eye": ["Funnel Whirl", "W", [       # id kept; contains Whirl
+		"W W W .", ". W W W", ". W W W"]],
 	# Lightning
-	&"cloud_bank": ["Cloud Bank", "L", [
-		". . L L L . .", ". L L L L L .", "L L L L L L L"]],
-	&"lightning_rod": ["Lightning Rod", "L", [
-		". . . L L L .", ". . L L L L .", ". L L . L L L"]],
-	&"bolt_anchor": ["Bolt Anchor", "L", [
-		". L L L L", "L L . . L", ". L L . L", "L L . . ."]],
+	&"cloud_bank": ["Cloud Bank", "L", [        # critical shape of Thunderhead
+		". L L L .", "L L L L L"]],
+	&"lightning_rod": ["Lightning Rod", "L", [  # contains Surge
+		"L L L", "L L .", "L L .", "L . ."]],
+	&"bolt_anchor": ["Bolt Anchor", "L", [      # contains Jolt
+		"L L L", "L L L", "L L ."]],
 	# Dark
-	&"eclipse_crown": ["Eclipse Crown", "D", [
-		". . D D D . .", ". D D . D D .", "D D . . . D D", "D . . . . . D"]],
-	&"hungry_hollow": ["Hungry Hollow", "D", [
-		". D . . . . .", ". D D . . . .", ". D D . . . .", "D D D D D D D", "D . D . D . D"]],
-	&"wither_stem": ["Wither Stem", "D", [
-		". . D . . . .", ". . D . . . .", "D D D D D D D", ". D D . D D .", ". . D D D . ."]],
+	&"eclipse_crown": ["Eclipse Crown", "D", [  # critical shape of Eclipse
+		". D D D .", "D D . . .", "D . . . .", "D D . . ."]],
+	&"hungry_hollow": ["Hungry Hollow", "D", [  # contains Gloom
+		"D D D .", ". D D .", "D D D D"]],
+	&"wither_stem": ["Wither Stem", "D", [      # contains Wither
+		". D D", "D D .", "D D .", "D D D"]],
 }
 
 

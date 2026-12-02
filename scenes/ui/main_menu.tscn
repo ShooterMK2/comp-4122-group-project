@@ -1,21 +1,22 @@
 [gd_scene format=3 uid="uid://c7menuentry01"]
 
 [ext_resource type="Script" uid="uid://b7menuscript1" path="res://scripts/ui/main_menu.gd" id="1_menu"]
-[ext_resource type="Texture2D" uid="uid://d16v25dlf0msp" path="res://assets/ui/main_menu_terrain.jpg" id="2_map"]
-[ext_resource type="FontFile" uid="uid://ddn1lswv0ikau" path="res://assets/fonts/Quadlet/Quadlet.ttf" id="3_font"]
+[ext_resource type="Texture2D" uid="uid://d16v25dlf0msp" path="res://assets/UI/main_menu_terrain.jpg" id="2_map"]
+[ext_resource type="FontFile" uid="uid://ddn1lswv0ikau" path="res://dontTrack/LocalAssets/quadlet-fonts/Quadlet/Quadlet.ttf" id="3_font"]
+[ext_resource type="Texture2D" uid="uid://dmjp6svx3tg8e" path="res://assets/UI/Cryo's Mini GUI/Buttons/title.png" id="3_m1kxf"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.89, 0.78, 0.58, 0)
-border_width_left = 0
-border_width_top = 0
-border_width_right = 0
-border_width_bottom = 0
 content_margin_left = 48.0
 content_margin_top = 40.0
 content_margin_right = 48.0
 content_margin_bottom = 36.0
+bg_color = Color(0.89, 0.78, 0.58, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_normal"]
+content_margin_left = 20.0
+content_margin_top = 6.0
+content_margin_right = 20.0
+content_margin_bottom = 6.0
 bg_color = Color(0.2, 0.1, 0.05, 0.85)
 border_width_left = 2
 border_width_top = 2
@@ -26,28 +27,12 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-content_margin_left = 20.0
-content_margin_top = 6.0
-content_margin_right = 20.0
-content_margin_bottom = 6.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
-bg_color = Color(0.32, 0.16, 0.06, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.8, 0.6, 0.3, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-content_margin_left = 20.0
-content_margin_top = 6.0
-content_margin_right = 20.0
-content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pressed"]
+content_margin_left = 20.0
+content_margin_top = 6.0
+content_margin_right = 20.0
+content_margin_bottom = 6.0
 bg_color = Color(0.14, 0.07, 0.03, 0.95)
 border_width_left = 2
 border_width_top = 2
@@ -58,12 +43,24 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover"]
 content_margin_left = 20.0
 content_margin_top = 6.0
 content_margin_right = 20.0
 content_margin_bottom = 6.0
+bg_color = Color(0.32, 0.16, 0.06, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.6, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" unique_id=344763645]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -72,7 +69,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="TextureRect" parent="."]
+[node name="Background" type="TextureRect" parent="." unique_id=70998414]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -84,7 +81,7 @@ texture = ExtResource("2_map")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="Panel" type="PanelContainer" parent="." unique_id=590358177]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -99,54 +96,49 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Body" type="VBoxContainer" parent="Panel"]
+[node name="Body" type="VBoxContainer" parent="Panel" unique_id=1531384489]
 layout_mode = 2
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="Title" type="Label" parent="Panel/Body"]
+[node name="Title" type="TextureRect" parent="Panel/Body" unique_id=1811760240]
+custom_minimum_size = Vector2(0, 276)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.28, 0.14, 0.05, 1)
-theme_override_colors/font_outline_color = Color(0.96, 0.9, 0.75, 0.85)
-theme_override_constants/outline_size = 6
-theme_override_fonts/font = ExtResource("3_font")
-theme_override_font_sizes/font_size = 52
-text = "Spellcastor"
-horizontal_alignment = 1
-vertical_alignment = 1
+texture = ExtResource("3_m1kxf")
+expand_mode = 1
 
-[node name="Gap" type="Control" parent="Panel/Body"]
+[node name="Gap" type="Control" parent="Panel/Body" unique_id=985968105]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 
-[node name="NewGame" type="Button" parent="Panel/Body"]
+[node name="NewGame" type="Button" parent="Panel/Body" unique_id=2142143500]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.7, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("3_font")
 theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "New Game"
 
-[node name="Quit" type="Button" parent="Panel/Body"]
+[node name="Quit" type="Button" parent="Panel/Body" unique_id=1663600428]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.7, 1)
-theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
-theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
 theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("3_font")
 theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_hover")
 text = "Quit"
