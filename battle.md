@@ -378,7 +378,7 @@ Burn and Scorch can both be active. The UI labels them separately.
 |---|---|---|---|---|
 | Human Bandit | None, and karma | Fire, Lightning | — | Light attack, DEF debuff 3t, Light attack |
 | Frost Hare | Snow | Fire, Earth | Ice | Light attack, Slow 3t, Light attack |
-| Magma Beetle | Volcano | Ice, Wind, Lightning | Fire, Earth | Medium attack, Heavy attack, self DEF buff 3t |
+| Magma Beetle | Volcano | Ice, Wind, Lightning | Fire | Medium attack, Heavy attack, self DEF buff 3t |
 
 Every enemy has more weaknesses than strengths. A listed strength is never also a weakness.
 
