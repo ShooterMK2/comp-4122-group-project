@@ -102,6 +102,8 @@ func _ready() -> void:
 	_artifact_scene.visible = false
 	add_child(_artifact_scene)
 	ScreenTransition.fade_in()
+	if not RunState.pending_reward_notifications.is_empty():
+		call_deferred("_show_pending_notifications")
 	if RunState.current_layer == -1 and RunState.seen_events.is_empty():
 		call_deferred("_handle_intro_sequence")
 	if RunState.current_layer == 8:
@@ -659,11 +661,12 @@ func _apply_effects(effects: Array) -> bool:
 			"fragment":
 				var reward = RewardHelper._get_random_reward(RewardHelper.RewardType.FRAGMENT)
 				if reward.has("resource"):
-					var success = RunState.grant_fragment(reward["resource"]) == ""
-					if success:
-						_show_notification("+%s Fragment" % reward["resource"].display_name, Color.MAGENTA)
+					var res = reward["resource"]
+					var err = RunState.grant_fragment(res)
+					if err == "":
+						_show_notification(_get_fragment_rarity_text(res), Color.MAGENTA)
 					else:
-						_show_notification("+Random Fragment (Already Owned)", Color.GRAY)
+						_show_notification("+Fragment (Already Owned)", Color.GRAY)
 			"spell":
 				var spell_value = str(value).to_lower()
 				var filter_elem = "" if spell_value == "random" or spell_value == "" else spell_value
@@ -703,6 +706,24 @@ func _apply_effects(effects: Array) -> bool:
 					RunState.pending_encounter_tier = &"minor"
 	return battle_triggered
 
+func _get_fragment_rarity_text(frag: FragmentDefinition) -> String:
+	var rarity_str = "Common"
+	var roman = "I"
+	if frag.id.begins_with("core_"):
+		rarity_str = "Core"
+		roman = "IV"
+	else:
+		var parts = frag.id.split("_")
+		if parts.size() >= 2:
+			var pattern_id = parts[1]
+			var rarity = FragmentLibrary.rarity_of(pattern_id)
+			if rarity == "epic":
+				rarity_str = "Epic"
+				roman = "III"
+			elif rarity == "rare":
+				rarity_str = "Rare"
+				roman = "II"
+	return "%s - %s (%s)" % [rarity_str, frag.display_name, roman]
 
 func _on_node_clicked(event: InputEvent, node: Control) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
@@ -810,15 +831,28 @@ func _show_notification(text: String, color: Color = Color.WHITE) -> void:
 	label.text = text
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", 24)
+	var offset_y = notif_container.get_child_count() * 35.0  # Prevent stacking
+	label.position.y = offset_y
 	notif_container.add_child(label)
 	var tween = create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(label, "position:y", label.position.y - 50, 3).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(label, "position:y", offset_y - 50, 3).set_trans(Tween.TRANS_SINE)
 	tween.tween_property(label, "modulate:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
 	tween.finished.connect(func():
 		if is_instance_valid(label):
 			label.queue_free()
 	)
+	
+func _show_pending_notifications() -> void:
+	await get_tree().create_timer(0.5).timeout
+	for notif in RunState.pending_reward_notifications:
+		if notif.has("type") and notif["type"] == "fragment":
+			var frag = notif["resource"]
+			_show_notification(_get_fragment_rarity_text(frag), Color.MAGENTA)
+		else:
+			_show_notification(notif.get("text", ""), notif.get("color", Color.WHITE))
+		await get_tree().create_timer(0.2).timeout
+	RunState.pending_reward_notifications.clear()
 
 func _clear_notifications() -> void:
 	for child in notif_container.get_children():

@@ -90,10 +90,7 @@ static func roll_non_stat_offers(run: Node, count: int = 3) -> Array[LevelUpOffe
 		if run != null and run.has_method("owns_fragment") and run.owns_fragment(frag.id):
 			continue
 		pool.append(LevelUpOffer.fragment(frag.id, frag.display_name))
-	for spell in StarterContent.reward_spells():
-		if run != null and run.has_method("owns_spell") and run.owns_spell(spell.id):
-			continue
-		pool.append(LevelUpOffer.spell(spell.id, spell.display_name))
+	pool.append(LevelUpOffer.fragment(&"random_fragment", "Random Fragment"))
 	pool.shuffle()
 	var out: Array[LevelUpOffer] = []
 	var used_labels: Dictionary = {}

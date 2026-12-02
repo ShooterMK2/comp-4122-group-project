@@ -38,6 +38,7 @@ var seen_events: Array[int] = []
 var is_debug: bool = true # for inventory gaining
 var artifact_count: int = 0 # for story
 var has_full_gem: bool = false
+var pending_reward_notifications: Array[Dictionary] = [] # Notification for level up rewards (After returning to map)
 
 # ---------- leveling (run-scoped) ----------
 var player_level: int = RunConfig.PLAYER_LEVEL_MIN
@@ -123,6 +124,7 @@ func reset_run() -> void:
 	_sync_run_hp_to_max()
 	changed.emit()
 	level_up_pending_changed.emit()
+	pending_reward_notifications.clear()
 
 func _next_acquire_seq() -> int:
 	_acquire_seq += 1
@@ -310,21 +312,30 @@ func _apply_level_up_offer(offer: LevelUpOffer) -> String:
 	match offer.kind:
 		LevelUpOffer.Kind.GOLD:
 			add_gold(offer.amount)
+			pending_reward_notifications.append({"text": "+%d Gold" % offer.amount, "color": Color.GOLD})
 		LevelUpOffer.Kind.HEAL:
 			heal_run_hp(offer.amount)
+			pending_reward_notifications.append({"text": "+%d HP" % offer.amount, "color": Color.GREEN})
 		LevelUpOffer.Kind.CONSUMABLE:
 			var cons := StarterContent.consumable_by_id(offer.item_id)
 			if cons == null:
 				return "Unknown consumable."
 			_add_entry(cons.id, ItemCategory.Kind.CONSUMABLE, 1, cons)
+			pending_reward_notifications.append({"text": "+%s" % cons.display_name, "color": Color.LIGHT_GREEN})
 		LevelUpOffer.Kind.FRAGMENT:
-			var frag := _reward_fragment_by_id(offer.item_id)
-			if frag == null:
-				return "Unknown fragment."
-			if _fragments.has(frag.id):
-				return "Fragment already owned."
-			_fragments[frag.id] = frag
-			_fragment_acquired[frag.id] = _next_acquire_seq()
+			var reward = RewardHelper._get_random_reward(RewardHelper.RewardType.FRAGMENT)
+			if reward["type"] == RewardHelper.RewardType.GOLD:
+				add_gold(reward["amount"])
+				pending_reward_notifications.append({"text": "+%d Gold" % reward["amount"], "color": Color.GOLD})
+				return ""
+			if reward.has("resource"):
+				var frag = reward["resource"]
+				var err = grant_fragment(frag)
+				if err != "":
+					return err
+				pending_reward_notifications.append({"type": "fragment", "resource": frag})
+			else:
+				return "No fragments available."
 		LevelUpOffer.Kind.SPELL:
 			var spell := _reward_spell_by_id(offer.item_id)
 			if spell == null:
@@ -333,6 +344,7 @@ func _apply_level_up_offer(offer: LevelUpOffer) -> String:
 				return "Spell already owned."
 			_spells[spell.id] = spell
 			_spell_acquired[spell.id] = _next_acquire_seq()
+			pending_reward_notifications.append({"text": "+%s Spell" % spell.display_name, "color": Color.MAGENTA})
 		_:
 			return "Unknown offer."
 	return ""
