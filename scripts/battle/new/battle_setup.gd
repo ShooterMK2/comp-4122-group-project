@@ -57,29 +57,19 @@ static func _fragment_draw() -> FragmentDeckDraw:
 	return RunState.create_battle_draw()
 
 
-# The default BattleState builds a placeholder player from default_player(); replace it
-# with the real one: stats from RunState.snapshot(), carried HP, start shield, pending heal.
+# BattleState already built this player from RunState, including the
+# start-of-battle ATK/DEF/SPD buffs. Replacing that combatant drops those buffs.
+# Pending heal is the only run piece the constructor does not apply.
 static func _apply_player(state: BattleState) -> void:
-	var snap := RunState.snapshot()
-	var player := CombatantState.new(snap.display_name, snap.max_hp(), snap.level,
-			snap.attack(), snap.defence())
-	player.elemental_weaknesses = snap.elemental_weaknesses.duplicate()
-	player.elemental_strengths = snap.elemental_strengths.duplicate()
-	player.is_player = true
-	player.hp = clampi(RunState.run_hp, 1, player.max_hp)
-	player.shield = snap.start_shield
-	player.damage_taken_multiplier = snap.damage_taken_multiplier
-	player.element_spell_damage_mult = snap.element_spell_damage_mult.duplicate()
-	if not is_zero_approx(snap.damage_dealt_bonus):
-		player.base_damage_output_multiplier = 1.0 + snap.damage_dealt_bonus
-		player.damage_output_multiplier = player.base_damage_output_multiplier
+	var player := state.player
+	if player == null:
+		push_error("BattleSetup: battle has no player.")
+		return
 	RunState.apply_pending_to_combatant(player)
-	state.player = player
-	state.player_speed = snap.speed()
 	# Overlevel gap: the player compares against the strongest enemy, enemies against the player.
 	var top_level := 1
 	for enemy in state.enemies:
 		top_level = maxi(top_level, enemy.level)
 		enemy.is_player = false
-		enemy.compare_level = snap.level
+		enemy.compare_level = player.level
 	player.compare_level = top_level

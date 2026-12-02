@@ -271,6 +271,8 @@ func finish_break_turn(turn: int) -> void:
 	if break_last_processed_turn == turn:
 		return
 	break_last_processed_turn = turn
-	consume_status(StatusTypes.Status.BREAK)
+	# One skipped action spends one stack. BREAK_TURNS (2) is two skips.
+	# consume_status defaults to "all stacks" when the count is omitted.
+	consume_status(StatusTypes.Status.BREAK, 1)
 	if not is_broken():
 		break_hits = 0

@@ -19,7 +19,7 @@
 - [x] Implement special grids on the board ()
 - [x] Implement turn order based on the Speed stat — Jimmy
 - [x] Build the status effect framework: duration, stacking, removal ()
-- [x] Implement knock-down status: weakness trigger, enemy disabled for x turns, ×1.5 damage (to be tuned) () - Lok
+- [x] Implement knock-down (Break): weakness hits, skip 2 actions, ×2.45 damage - Lok
 - [x] Add win/lose conditions and a result screen ()
 
 ## 3. Spells and Fragments
@@ -62,8 +62,8 @@
 
 - [x] Generate the node-based map ()
 - [x] Add battle nodes with scaling difficulty (terrain pools, Lv bands ≤20)
-- [x] Add elite battle nodes (tagged `8_0`; dummy placeholder fight)
-- [x] Add the boss node (tagged `12_0`; dummy placeholder; Zone Cleared + zone XP on win)
+- [x] Add elite battle nodes (tagged `8_0`; Noble Knight + Soldiers)
+- [x] Add the boss node (tagged `12_0`; Inferno Being; Zone Cleared + zone XP on win)
 - [ ] Add shop nodes ()
 - [x] Add treasure nodes ()
 - [x] Add event nodes with choices and outcomes ()
@@ -223,9 +223,9 @@ Effective Speed =
 
 On the player's turn (`BattleFlow` phase `CHANTING`, then `CASTING`):
 
-1. Special board tiles age. A special tile expires after two player-turn
-   advances if it has not been used. Temporary ATK, DEF, and SPD tile effects
-   tick down.
+1. Special board tiles age. A tile that is not matched lasts 5 player turns,
+   including the turn it appeared, and is removed when the next turn's advance
+   reaches age 5. Temporary ATK, DEF, and SPD tile effects tick down.
 2. Draw a hand of 4 fragments from the fragment deck, reduced by any Overload
    debt.
 3. Place fragments on the 10 x 10 casting board and rotate them to fit. Locked
@@ -251,8 +251,10 @@ without dealing damage and also ends the turn.
 
 Enemy actions are authored skills resolved by `SkillResolver`. They do not use
 the casting board. `EnemyScriptedAi` picks the intent, and the battlefield
-shows the skill name before it lands. Frozen or Broken enemies skip their
-action. `CONFIRM_ENEMY_ACTIONS` in `battle_config.gd` is false, so the live
+shows the skill name before it lands. Frozen enemies skip their action and
+lose 1 Freeze. Broken enemies skip their action and spend 1 Break stack, for
+2 skips total (`BattleConfig.BREAK_TURNS`). `CONFIRM_ENEMY_ACTIONS` in
+`battle_config.gd` is false, so the live
 fight does not pause for a Continue prompt.
 
 ### Elements
@@ -273,7 +275,13 @@ Chill reduces effective Speed by 0.25 per stack, down to 0.50 of base Speed,
 and loses one stack at the end of the unit's turn. Three Chill converts to one
 Freeze; Freeze skips an enemy action and loses one stack on each skipped
 action. Shatter consumes Freeze on a damaging Fire, Earth, or Wind spell for
-bonus damage. Fortify adds its configured Shield amount without a max-HP cap.
+bonus damage. Break is a separate counter: a weakness hit fills it (3–5 hits
+for a minor, 6–9 for elite and boss). At the threshold the enemy is Broken
+for 2 skipped actions. Each skip spends 1 stack, and the hit counter resets
+when the last stack is spent. Spells, the basic attack, splash, direct status
+damage, and Crowd Control deal ×2.45 to a Broken target. Enemy Attack skills
+do not use that multiplier. Fortify adds its configured Shield amount without
+a max-HP cap.
 Shield reduces one normal incoming attack by 40%, then consumes exactly 1
 Shield. Smite spends the required Shield and adds its configured
 damage per point. Tailwind adds a bonus to the next eligible damaging
@@ -466,8 +474,9 @@ P(L) = 10 × ((L + 10) / 11) ^ 1.1
 base = C × P(L) × ATK / ATK_ref(L)
 ```
 
-Spell role `C` is `spell_base / 5` (a 3-cell pattern is 0.60, a 5-cell pattern
-is 1.00, an 8-cell pattern is 1.60). The spell then applies ATK, terrain,
+Spell role `C` is the authored base divided by 5 (`C = spell_base / 5`). A
+base of 5 is one medium hit (`C = 1.00`). Pattern cell count sets charge, not
+this coefficient. The spell then applies ATK, terrain,
 ultimate, and element-spell multipliers. The shared receive path applies
 defence, element, random (`0.90`–`1.15`), Weaken, overlevel, damage taken, a
 flat effect bonus, then Broken. Broken multiplies the result by `2.45`.
