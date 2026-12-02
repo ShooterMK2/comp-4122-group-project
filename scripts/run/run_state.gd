@@ -99,17 +99,21 @@ func reset_run() -> void:
 	last_battle_xp = 0
 	last_zone_bonus_xp = 0
 	_pending_level_ups.clear()
-	_base_player = PlayerDefinition.default_player()
-	_seed_starter()
-	_sync_run_hp_to_max()
-	changed.emit()
-	level_up_pending_changed.emit()
+	current_layer = -1
+	current_node_index = 0
+	cleared_nodes.clear()
+	pending_node_to_clear = ""
 	map_seed = randi()
 	morality = 0
 	karma_pending = false
 	seen_events.clear()
 	artifact_count = 0
 	has_full_gem = false
+	_base_player = PlayerDefinition.default_player()
+	_seed_starter()
+	_sync_run_hp_to_max()
+	changed.emit()
+	level_up_pending_changed.emit()
 
 func _next_acquire_seq() -> int:
 	_acquire_seq += 1

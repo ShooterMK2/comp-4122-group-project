@@ -86,7 +86,8 @@
 - [ ] Event node UI: choices and buttons
 - [ ] Shop UI
 - [x] Inventory/backpack UI
-- [ ] Main menu, pause and settings
+- [x] Main menu (New Game, Quit)
+- [ ] Pause and settings
 
 ## 10. Art, Animation and Audio ()
 
@@ -123,15 +124,18 @@ a 1280 x 720 viewport.
 1. Open Godot.
 2. Select **Import** and choose the repository folder.
 3. Open `project.godot`.
-4. Press **F5** to run the project (exploration map).
+4. Press **F5** to run the project (main menu).
 
 The project entry point is:
 
 ```text
-res://scenes/exploration/exploration_scene.tscn
+res://scenes/ui/main_menu.tscn
 ```
 
-Flow: **Inventory** on the map (use consumables anytime; battle-bound effects
+**New Game** calls `RunState.reset_run()` and opens the exploration map.
+**Quit** leaves the game. Enter starts a run. Esc quits.
+
+Flow: main menu → **Inventory** on the map (use consumables anytime; battle-bound effects
 queue for the next fight) → battle node →
 `res://scenes/battle/level_battle.tscn`. `BattleController`
 (`scripts/battle/new/battle_controller.gd`) builds the fight from `RunState`
@@ -334,8 +338,10 @@ not listed individually below.
 ├── docs/
 │   └── battle_balance_model.md       # Level curves and damage core
 ├── scenes/
+│   ├── ui/
+│   │   └── main_menu.tscn            # Project entry scene
 │   ├── exploration/
-│   │   ├── exploration_scene.tscn    # Project main scene (map + inventory)
+│   │   ├── exploration_scene.tscn    # Map + inventory, opened by New Game
 │   │   ├── event_scene.tscn
 │   │   └── map_node.tscn
 │   ├── run/
@@ -368,6 +374,8 @@ not listed individually below.
 │   │   ├── ultimates/ultimate_library.gd
 │   │   └── encounters/zone_encounters.gd
 │   ├── exploration/
+│   ├── ui/
+│   │   └── main_menu.gd              # Entry menu: New Game, Quit
 │   ├── debug/                        # Balance harness
 │   └── shared/
 ├── battle.md                         # Current battle mechanics
@@ -641,7 +649,8 @@ Battle presentation lives under `scripts/battle/ui_scene/` (scenes in
 - `scripts/run/run_state.gd` — run autoload (gold, inventory, decks, pending modifiers, leveling).
 - `scripts/run/run_config.gd` — deck caps, XP, gold, and overlevel constants.
 - `scripts/run/battle_balance.gd` — level curves and the damage core.
-- `scenes/exploration/exploration_scene.tscn` — project main scene.
+- `scenes/ui/main_menu.tscn` — project entry scene.
+- `scenes/exploration/exploration_scene.tscn` — exploration map, opened by New Game.
 - `scenes/run/inventory_screen.tscn` — inventory UI.
 - `scenes/battle/level_battle.tscn` — battle scene the map loads.
 - `scripts/battle/new/battle_controller.gd` — input and redraw.
