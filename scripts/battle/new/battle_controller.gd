@@ -161,6 +161,7 @@ func _advance() -> void:
 		_flow.enter(BattleFlow.Phase.ENEMY_TURN)
 		_io.set_phase(BattleIO.Phase.ENEMY)
 		_io.set_hint("Enemy turn...")
+		_session.prepare_enemy_turn(actor)
 		_refresh_all()
 		var enemy_index := actor - 1
 		var skill_name := _session.intent_text(enemy_index)
@@ -171,6 +172,10 @@ func _advance() -> void:
 		var text := _session.run_enemy_turn(actor)
 		enemy_acted.emit(enemy_index, text)
 		_refresh_all()
+		if _session.state.player.is_dead():
+			_battlefield.cancel_enemy_skill_banner()
+			_check_outcome()
+			return
 		await _battlefield.finish_enemy_skill_banner()
 		if not is_inside_tree() or _flow.is_ended():
 			return
@@ -181,7 +186,9 @@ func _advance() -> void:
 
 
 func _begin_player_turn() -> void:
-	_session.begin_player_turn()
+	if not _session.begin_player_turn():
+		_finish_player_turn()
+		return
 	_selected_fragment = -1
 	_selected_spell = null
 	_inspect_player = false

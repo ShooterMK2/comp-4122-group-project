@@ -159,6 +159,11 @@ func begin_enemy_skill_banner(_enemy_index: int, skill_name: String) -> void:
 	_skill_banner_tween.tween_interval(SKILL_BANNER_DURATION)
 
 
+## Drops the skill plaque immediately. Used when the battle ends before the wait finishes.
+func cancel_enemy_skill_banner() -> void:
+	_clear_skill_banner()
+
+
 ## Waits out the 2.8 seconds, removes the banner, then leaves a short gap before the next skill.
 func finish_enemy_skill_banner() -> void:
 	var tween := _skill_banner_tween

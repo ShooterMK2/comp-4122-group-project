@@ -41,7 +41,9 @@ func show_order(entries: Array[Dictionary]) -> void:
 		_restyle(entries, 0)
 		_entries = entries.duplicate()
 		return
-	var advancing := _keys.size() > 1 and not keys.is_empty() and keys[0] == _keys[1]
+	# A real turn advance is the old row with the front actor removed.
+	# A speed change can put a different actor second and must repaint instead of sliding.
+	var advancing := _is_advance(_keys, keys)
 	if advancing:
 		_slide_forward(entries, keys)
 		return
@@ -131,6 +133,15 @@ func _paint(list: Array[Dictionary], lead: int) -> void:
 		else:
 			icon.modulate.a = 0.55
 	_track.size = Vector2(list.size() * STEP, ICON_SIZE.y)
+
+
+func _is_advance(old_keys: Array[String], new_keys: Array[String]) -> bool:
+	if old_keys.size() < 2 or new_keys.is_empty() or new_keys.size() < old_keys.size() - 1:
+		return false
+	for i in old_keys.size() - 1:
+		if new_keys[i] != old_keys[i + 1]:
+			return false
+	return true
 
 
 func _keys_of(entries: Array[Dictionary]) -> Array[String]:

@@ -26,6 +26,11 @@ var current_layer: int = -1 # records the Node (layer) currently on
 var current_node_index: int = 0
 var cleared_nodes: Array[String] = []
 var pending_node_to_clear: String = ""
+## Snapshot taken when a battle starts. A loss puts HP and map position back.
+var _battle_return_hp: int = -1
+var _battle_return_layer: int = -1
+var _battle_return_node: int = 0
+var _battle_return_ready: bool = false
 var map_seed: int = 0 # for Node generation
 var morality: int = 0
 var karma_pending: bool = false
@@ -103,6 +108,10 @@ func reset_run() -> void:
 	current_node_index = 0
 	cleared_nodes.clear()
 	pending_node_to_clear = ""
+	_battle_return_hp = -1
+	_battle_return_layer = -1
+	_battle_return_node = 0
+	_battle_return_ready = false
 	map_seed = randi()
 	morality = 0
 	karma_pending = false
@@ -426,6 +435,29 @@ func heal_run_hp(amount: int) -> int:
 func set_run_hp(value: int) -> void:
 	run_hp = clampi(value, 0, run_max_hp())
 	changed.emit()
+
+## Call before the battle scene opens. `layer` and `node_index` are the map
+## position to return to if the fight is lost.
+func note_battle_entry(layer: int, node_index: int) -> void:
+	_battle_return_hp = run_hp
+	_battle_return_layer = layer
+	_battle_return_node = node_index
+	_battle_return_ready = true
+
+## Loss: HP and map position go back to the pre-battle snapshot. The battle node
+## is left uncleared so it can be attempted again.
+func undo_lost_battle() -> void:
+	if _battle_return_ready:
+		current_layer = _battle_return_layer
+		current_node_index = _battle_return_node
+		set_run_hp(_battle_return_hp)
+	else:
+		set_run_hp(run_max_hp())
+	pending_node_to_clear = ""
+	_battle_return_ready = false
+
+func discard_battle_entry() -> void:
+	_battle_return_ready = false
 
 # ---------- inventory queries ----------
 func list_entries(filter: int = -1) -> Array[InventoryEntry]:

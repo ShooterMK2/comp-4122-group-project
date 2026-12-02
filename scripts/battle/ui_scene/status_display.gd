@@ -50,9 +50,11 @@ static func entries(c: CombatantState) -> Array[Dictionary]:
 		out.append(shield_entry)
 	for i in STAT_NAMES.size():
 		if c.stat_stack_count(i, true) > 0:
-			out.append(_stat_entry(i, c.stat_stack_count(i, true), true, c.stat_stack_turns(i, true)))
+			var up := c.stat_stack_turns(i, true)
+			out.append(_stat_entry(i, int(up[0]) if not up.is_empty() else 1, true, up))
 		if c.stat_stack_count(i, false) > 0:
-			out.append(_stat_entry(i, c.stat_stack_count(i, false), false, c.stat_stack_turns(i, false)))
+			var down := c.stat_stack_turns(i, false)
+			out.append(_stat_entry(i, int(down[0]) if not down.is_empty() else 1, false, down))
 	return out
 
 static func _stat_entry(stat: int, stacks: int, is_buff: bool, turns: Array) -> Dictionary:
@@ -64,7 +66,7 @@ static func _stat_entry(stat: int, stacks: int, is_buff: bool, turns: Array) -> 
 	entry["icon"] = BattleIcons.stat_mark(stat, is_buff)
 	entry["letter"] = ""
 	var sign := "+" if is_buff else "-"
-	entry["tooltip"] = "%s %s60%% x%d (%s)" % [STAT_NAMES[stat], sign, stacks, _turns(turns)]
+	entry["tooltip"] = "%s %s60%% for %s" % [STAT_NAMES[stat], sign, _turns(turns)]
 	return entry
 
 static func _turns(turns: Array) -> String:

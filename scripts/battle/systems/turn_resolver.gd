@@ -24,7 +24,7 @@ static func run_enemy_action(state: BattleState, i: int, _log: Array[String]) ->
 	var e := state.enemies[i]
 	if e.is_dead():
 		return
-	e.advance_stat_timers()
+	# Stat timers are ticked in BattleSession.prepare_enemy_turn, before this action.
 	var corruption_triggered := 0
 	var skipped := false
 
@@ -58,6 +58,9 @@ static func run_enemy_action(state: BattleState, i: int, _log: Array[String]) ->
 				EnemyIntentSystem.mark_effects_cast(e, skill, state.turn)
 			else:
 				_log.append("%s stands still." % e.display_name)
+
+	if state.player.is_dead():
+		return
 
 	# Charge/ult/terrain slots still advance when stunned so timers do not soft-lock.
 	if skipped and e.behavior_id != &"" and not e.is_dead():

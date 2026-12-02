@@ -13,11 +13,9 @@ static func describe(c: CombatantState) -> String:
 		parts.append("%s %d" % [StatusTypes.status_name(s), c.statuses[s]])
 	for stat in 3:
 		if c.stat_stack_count(stat, true) > 0:
-			parts.append("Buff %s x%d (%s)" % [_stat_name(stat), c.stat_stack_count(stat, true),
-				_turn_list(c.stat_stack_turns(stat, true))])
+			parts.append("Buff %s %s" % [_stat_name(stat), _turn_list(c.stat_stack_turns(stat, true))])
 		if c.stat_stack_count(stat, false) > 0:
-			parts.append("Debuff %s x%d (%s)" % [_stat_name(stat), c.stat_stack_count(stat, false),
-				_turn_list(c.stat_stack_turns(stat, false))])
+			parts.append("Debuff %s %s" % [_stat_name(stat), _turn_list(c.stat_stack_turns(stat, false))])
 	var ailment_text := AilmentSystem.describe(c)
 	if not ailment_text.is_empty():
 		parts.append(ailment_text)

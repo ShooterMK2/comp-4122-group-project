@@ -615,6 +615,7 @@ func _on_event_choice_made(choice: Dictionary) -> void:
 		RunState.pending_is_zone_finale = false
 		_mark_node_as_cleared()
 		_clear_notifications()
+		RunState.note_battle_entry(RunState.current_layer, RunState.current_node_index)
 		await ScreenTransition.fade_out()
 		get_tree().change_scene_to_file("res://scenes/battle/level_battle.tscn")
 		return
@@ -731,6 +732,8 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 			_event_scene.show_event(karma_event)
 			return
 
+		var return_layer := RunState.current_layer
+		var return_node := RunState.current_node_index
 		RunState.current_layer = layer_idx
 		RunState.current_node_index = node_idx
 		RunState.pending_node_to_clear = "%d_%d" % [layer_idx, node_idx]
@@ -759,6 +762,7 @@ func _on_node_clicked(event: InputEvent, node: Control) -> void:
 			RunState.pending_is_zone_finale = (RunState.pending_encounter_tier == &"boss") \
 					or (layer_idx == 12 and node_idx == 0)
 			_clear_notifications()
+			RunState.note_battle_entry(return_layer, return_node)
 			await ScreenTransition.fade_out()
 			get_tree().change_scene_to_file("res://scenes/battle/level_battle.tscn")
 		elif type == "EVENT":

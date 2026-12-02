@@ -51,11 +51,24 @@ func next_actor() -> int:
 	return actor
 
 
+## Tick this enemy's stat timers and re-sort the bar before the action is shown.
+func prepare_enemy_turn(actor: int) -> void:
+	var index := actor - 1
+	if index < 0 or index >= state.enemies.size():
+		return
+	var enemy := state.enemies[index]
+	if enemy.is_dead():
+		return
+	enemy.advance_stat_timers()
+	TurnOrderSystem.refresh(state)
+
+
 func run_enemy_turn(actor: int) -> String:
 	var index := actor - 1
 	var text := intent_text(index)
 	var lines: Array[String] = []
 	TurnResolver.run_enemy_action(state, index, lines)
+	TurnOrderSystem.refresh(state)
 	say_lines(lines)
 	return text
 
@@ -76,12 +89,19 @@ func intent_text(index: int) -> String:
 	return str(intent.get("name", "Idle"))
 
 
-func begin_player_turn() -> void:
+## Returns false when Shock skips the turn. Aging and stat timers still happen.
+## New special tiles and the draw do not, and the caller must end the turn.
+func begin_player_turn() -> bool:
 	state.ultimate_active = false
-	state.player.set_damage_output_multiplier(1.0)
+	state.player.set_damage_output_multiplier(state.player.base_damage_output_multiplier)
 	board.advance_special_tiles()
+	state.player.advance_stat_timers()
+	TurnOrderSystem.refresh(state)
 	state.ensure_valid_target()
 	say("round", "--- Your turn (round %d) ---" % state.turn)
+	if SkillResolver.should_shock_skip(state.player):
+		say("system", "Shock: you lose this turn.")
+		return false
 	var tiles := board.spawn_special_tiles()
 	if not tiles.is_empty():
 		var names: Array[String] = []
@@ -100,6 +120,7 @@ func begin_player_turn() -> void:
 	_committed_frames.clear()
 	ghosts.clear()
 	refresh_plan()
+	return true
 
 
 func finish_player_turn(lines: Array[String] = []) -> void:
@@ -419,8 +440,6 @@ func cast_basic_attack() -> void:
 	state.ensure_valid_target()
 	var lines: Array[String] = []
 	basic_damage_total = SpellResolver.resolve_basic_attack(tiles, state, lines)
-	if tiles > 0:
-		_add_charge(BattleConfig.CHARGE_BASIC_ATTACK)
 	say_lines(lines)
 
 

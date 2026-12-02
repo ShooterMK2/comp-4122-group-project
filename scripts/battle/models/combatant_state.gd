@@ -173,13 +173,24 @@ func incoming_ailment_multiplier() -> float:
 func apply_stat_tile(stat: int, is_buff: bool) -> void:
 	apply_stat_mod(stat, is_buff, BattleConfig.SPECIAL_TILE_EFFECT_TURNS)
 
+## One effect per stat and direction. A repeat adds its turns onto the time left.
+## The opposite effect removes both. No timer is kept for the cancelled pair.
 func apply_stat_mod(stat: int, is_buff: bool, turns: int) -> void:
 	if stat < 0 or stat > 2 or turns <= 0:
 		return
+	var opposite: Array = stat_debuff_stacks if is_buff else stat_buff_stacks
+	if not (opposite[stat] as Array).is_empty():
+		opposite[stat] = []
+		var same: Array = stat_buff_stacks if is_buff else stat_debuff_stacks
+		same[stat] = []
+		_refresh_stat_multipliers()
+		return
 	var stacks: Array = stat_buff_stacks if is_buff else stat_debuff_stacks
 	var row: Array = stacks[stat]
-	row.append(turns)
-	stacks[stat] = row
+	var left := turns
+	for t in row:
+		left += int(t)
+	stacks[stat] = [left]
 	_refresh_stat_multipliers()
 
 ## Drop one turn from every stack. A stack at 0 is removed. Call at the start of this unit's turn.
@@ -214,7 +225,9 @@ func _refresh_stat_multipliers() -> void:
 	speed_multiplier = _stat_multiplier(2)
 
 func _stat_multiplier(stat: int) -> float:
-	var nets := stat_stack_count(stat, true) - stat_stack_count(stat, false)
+	# Buff and debuff never stay on the same stat. Apply removes both.
+	var nets := (1 if stat_stack_count(stat, true) > 0 else 0) \
+			- (1 if stat_stack_count(stat, false) > 0 else 0)
 	return maxf(0.1, 1.0 + BattleConfig.SPECIAL_TILE_STAT_MULTIPLIER * float(nets))
 
 static func _copy_stat_stacks(src: Array) -> Array:

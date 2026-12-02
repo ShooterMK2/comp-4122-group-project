@@ -359,7 +359,7 @@ Units with an empty `behavior_id` are minors. On battle round \(T\) they use `sk
 | **Support** | ATK, DEF, or SPD buff or debuff for a number of turns. Target is the player, self, or the living elite |
 | **Status ailment** | Apply one ailment. Duration stacks on reapply. No attack damage |
 
-Reapplying an ailment adds the new duration to the remaining duration. Buff and debuff of the same stat cancel each other. A new skill mod sets the timer to `max(current, new)`. These timers share the ±60% multiplier with board tiles (section 8) and tick down at the start of the player's turn, not on the afflicted unit's turn.
+Reapplying an ailment adds the new duration to the remaining duration. The same stat buff, or the same stat debuff, keeps one ±60% effect and adds the new turns onto the time left. A buff and a debuff on the same stat remove each other at once. Neither timer is kept, and the stat returns to ×1.00. A lone timer ticks at the start of that unit's turn. The multiplier does not drop below ×0.10.
 
 | Ailment | Default turns | Rule |
 |---|---:|---|
@@ -402,7 +402,6 @@ Charge is not gained while an ultimate is active. Activating an ultimate during 
 | Matched pattern of 5–7 cells | 8 |
 | Matched pattern of 8 or more cells | 15 |
 | Each special tile consumed by that match | +6 |
-| Basic board attack, if any tiles were left | 3 |
 | Break caused by the player | 20 |
 | Gauge maximum | 150 |
 
@@ -479,7 +478,7 @@ A tile that is not matched stays for 5 player turns, including the turn it appea
 | ATK/DEF/SPD buff | One stack of +60% on that stat for 3 turns, on the caster |
 | ATK/DEF/SPD debuff | One stack of −60% on that stat for 3 turns, on the enemy. A player-targeted spell still puts this on the current enemy |
 
-Each consumed special grants 6 charge. A new application adds another stack. It does not replace the one already there. Two ATK buffs are ×2.20 (`1 + 0.60 × 2`). A buff stack and a debuff stack on the same stat cancel in the multiplier (`1 + 0.60 × (buffs − debuffs)`), and the result does not drop below ×0.10. Each stack ticks at the start of that unit's turn, before they act.
+Each consumed special grants 6 charge. A second buff or debuff of the same stat does not raise the effect. It adds those turns onto the time left. One ATK buff is ×1.60. A buff and a debuff on that stat remove each other at once, with no turns left on either side. A lone timer ticks at the start of that unit's turn, before they act. The multiplier does not drop below ×0.10.
 
 ## 10. Overload
 

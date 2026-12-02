@@ -7,7 +7,7 @@ extends RefCounted
 static func conclude(state: BattleState, won: bool) -> BattleResult:
 	var result := BattleResult.new()
 	result.won = won
-	result.run_over = not won
+	result.run_over = false
 	result.rounds = state.turn
 	result.hp_left = maxi(state.player.hp, 0)
 	result.zone_cleared = won and RunState.pending_is_zone_finale
@@ -15,6 +15,7 @@ static func conclude(state: BattleState, won: bool) -> BattleResult:
 	if won:
 		result.result_subtitle = "Zone Cleared! All enemies are down." if result.zone_cleared \
 				else "All enemies are down."
+		RunState.discard_battle_entry()
 		RunState.set_run_hp(state.player.hp)
 		result.levels_gained = RunState.grant_battle_xp(state.enemy_defs)
 		result.xp_gained = RunState.last_battle_xp
@@ -33,7 +34,9 @@ static func conclude(state: BattleState, won: bool) -> BattleResult:
 				int(pending.get("level", 0)), str(pending.get("stat_text", ""))]
 		result.result_stats = _stats_text(result)
 	else:
-		RunState.set_run_hp(state.player.hp)
+		RunState.undo_lost_battle()
+		result.hp_left = RunState.run_hp
+		result.result_subtitle = "You ran out of HP. HP and map progress are restored."
 		result.result_stats = "Rounds: %d" % state.turn
 	RunState.clear_pending_after_battle()
 	return result
