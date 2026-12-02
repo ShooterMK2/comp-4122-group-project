@@ -1,19 +1,15 @@
 [gd_scene format=3 uid="uid://c7menuentry01"]
 
 [ext_resource type="Script" uid="uid://b7menuscript1" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" uid="uid://d16v25dlf0msp" path="res://assets/ui/main_menu_terrain.jpg" id="2_map"]
 [ext_resource type="FontFile" uid="uid://ddn1lswv0ikau" path="res://assets/fonts/Quadlet/Quadlet.ttf" id="3_font"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.89, 0.78, 0.58, 0.96)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.32, 0.18, 0.08, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+bg_color = Color(0.89, 0.78, 0.58, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
 content_margin_left = 48.0
 content_margin_top = 40.0
 content_margin_right = 48.0
@@ -76,7 +72,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -84,7 +80,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 1)
+texture = ExtResource("2_map")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Panel" type="PanelContainer" parent="."]
 layout_mode = 1

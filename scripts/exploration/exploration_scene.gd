@@ -8,6 +8,7 @@ const EventModalScript = preload("res://scenes/exploration/event_scene.tscn")
 const TREASURE_SCENE = preload("res://scenes/exploration/treasure_scene.tscn")
 const TRADE_SCENE = preload("res://scenes/exploration/trade_scene.tscn")
 const ARTIFACT_SCENE = preload("res://scenes/exploration/artifact_scene.tscn")
+const MAIN_MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 
 @onready var camera = $Camera2D
 @onready var notif_container = %NotificationContainer
@@ -62,6 +63,7 @@ var _artifact_scene: CanvasLayer
 var start_layer = 0
 var _pending_node_after_karma: Control = null
 var _overlay_busy := false
+var _returning_to_menu := false
 
 func _ready() -> void:
 	if RunState.pending_node_to_clear != "":
@@ -111,6 +113,10 @@ func _ready() -> void:
 	
 	
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and not _menu_return_blocked():
+		_return_to_main_menu()
+		get_viewport().set_input_as_handled()
+		return
 	if _overlay_busy \
 			or (_inventory != null and _inventory.visible) \
 			or (_player_card != null and _player_card.visible):
@@ -125,6 +131,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		var viewport_half_height = get_viewport_rect().size.y / 2.0
 		var map_height = 2276.0
 		camera.position.y = clampf(camera.position.y, viewport_half_height, map_height - viewport_half_height)
+
+func _menu_return_blocked() -> bool:
+	if _overlay_busy or _returning_to_menu:
+		return true
+	if _inventory != null and _inventory.visible:
+		return true
+	if _player_card != null and _player_card.visible:
+		return true
+	if _event_scene != null and _event_scene.visible:
+		return true
+	if _treasure_scene != null and _treasure_scene.visible:
+		return true
+	if _trade_scene != null and _trade_scene.visible:
+		return true
+	if _artifact_scene != null and _artifact_scene.visible:
+		return true
+	if _level_up_modal != null and _level_up_modal.visible:
+		return true
+	return false
+
+func _return_to_main_menu() -> void:
+	_returning_to_menu = true
+	await ScreenTransition.fade_out()
+	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
 
 func _ensure_hud() -> void:
 	if has_node("RunHudLayer"):
