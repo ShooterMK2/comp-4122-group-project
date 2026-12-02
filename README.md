@@ -143,10 +143,6 @@ through `BattleSetup`. After victory or defeat, **Return to Map** writes run
 HP back and clears pending item modifiers. Level-up choices that are still
 waiting open before the scene changes.
 
-`scenes/battle/battle_scene_template.tscn` and
-`scripts/battle/battle_template_controller.gd` are the older coordinator. The
-map loads `level_battle.tscn`.
-
 ### Run state and inventory
 
 Autoload `RunState` (`scripts/run/run_state.gd`) holds gold (starts at 0),
@@ -349,7 +345,6 @@ not listed individually below.
 │   │   └── player_card_overlay.tscn
 │   └── battle/
 │       ├── level_battle.tscn         # Battle scene the map loads
-│       ├── battle_scene_template.tscn
 │       └── ui/                       # Reusable battle UI scenes
 ├── scripts/
 │   ├── run/                          # RunState, inventory, decks, gold, leveling
@@ -363,8 +358,7 @@ not listed individually below.
 │   │   ├── models/
 │   │   ├── data/
 │   │   ├── terrain/
-│   │   ├── ui_scene/
-│   │   └── battle_template_controller.gd
+│   │   └── ui_scene/
 │   ├── content/
 │   │   ├── spells/demo_spell_library.gd
 │   │   ├── fragments/fragment_library.gd
@@ -459,9 +453,6 @@ spell queue, and calls `SpellResolver`, `TurnResolver`, and
 `RunState.snapshot()` (stats, gear, level bonuses, pending consumables), keeps
 current run HP, and builds enemies from `ZoneEncounters`. `BattleOutcome`
 writes HP, XP, gold, and zone-clear state back to `RunState`.
-
-`scripts/battle/battle_template_controller.gd` is the older coordinator for
-`battle_scene_template.tscn`.
 
 ### Implemented gameplay systems
 

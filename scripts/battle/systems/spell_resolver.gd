@@ -32,12 +32,43 @@ static func resolve_spell(q: QueuedSpell, state: BattleState, log: Array[String]
 	if targets.is_empty():
 		return 0
 	# Heal and buff once per spell. An all-enemy spell must not repeat them per target.
+	# Debuff tiles never land on the player. A self spell still spends them on the
+	# current enemy, once.
 	_apply_caster_tiles(q.special_tiles, state.player, log)
 	var total := 0
-	for t in targets:
-		_apply_target_tiles(q.special_tiles, t, log)
-		total += cast(q.definition, state.player, t, state, log)
+	if q.definition.target_kind == SpellDefinition.TargetKind.SELF:
+		var enemy := _living_enemy(state)
+		if enemy != null:
+			_apply_target_tiles(q.special_tiles, enemy, log)
+		total += cast(q.definition, state.player, enemy if enemy != null else state.player, state, log)
+	else:
+		for t in targets:
+			_apply_target_tiles(q.special_tiles, t, log)
+			total += cast(q.definition, state.player, t, state, log)
 	return total
+
+
+static func _living_enemy(state: BattleState) -> CombatantState:
+	state.ensure_valid_target()
+	if state.enemies.is_empty():
+		return null
+	var enemy := state.enemies[state.target_index]
+	if enemy == null or enemy.is_dead() or enemy.is_player:
+		return null
+	return enemy
+
+
+## Hostile status. Never applied to the player. `name_target` names the enemy when the spell itself was aimed at the player.
+static func _apply_debuff(target: CombatantState, status: int, amount: int,
+		side: Array[String], notes: Array[String], label: String, name_target := false) -> int:
+	if target == null or target.is_player or target.is_dead():
+		return 0
+	var dealt := StatusSystem.apply_status(target, status, amount, side)
+	if name_target:
+		notes.append("+%d %s on %s" % [amount, label, target.display_name])
+	else:
+		notes.append("+%d %s" % [amount, label])
+	return dealt
 
 static func _apply_caster_tiles(tiles: Array[int], caster: CombatantState,
 		_log: Array[String]) -> void:
@@ -53,6 +84,8 @@ static func _apply_caster_tiles(tiles: Array[int], caster: CombatantState,
 
 static func _apply_target_tiles(tiles: Array[int], target: CombatantState,
 		_log: Array[String]) -> void:
+	if target == null or target.is_player:
+		return
 	for tile in tiles:
 		if CastingBoardModel.is_debuff(tile):
 			var stat: int = CastingBoardModel.special_stat(tile)
@@ -94,6 +127,13 @@ static func resolve_basic_attack(tile_count: int, state: BattleState,
 static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantState,
 		state: BattleState, _log: Array[String]) -> int:
 	var target := caster if d.target_kind == SpellDefinition.TargetKind.SELF else chosen
+	# Burn, Chill, Decay, and Conductive are hostile. A spell aimed at the player
+	# keeps its heals and shields, and puts those debuffs on the current enemy.
+	var debuff_on: CombatantState = null
+	if not target.is_player:
+		debuff_on = target
+	elif chosen != null and not chosen.is_player and not chosen.is_dead():
+		debuff_on = chosen
 	var elem := d.primary_element()
 	# A zero-base spell aimed at an enemy still deals a chip of its element, so
 	# weakness, strength, and Break are not skipped for that element.
@@ -169,14 +209,12 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 	for fx in d.effects:
 		match fx.kind:
 			K.BURN:
-				dealt += StatusSystem.apply_status(target, S.BURN, fx.amount, side)
-				notes.append("+%d Burn" % fx.amount)
+				dealt += _apply_debuff(debuff_on, S.BURN, fx.amount, side, notes, "Burn", debuff_on != target)
 			K.SELF_BURN:
 				StatusSystem.apply_status(caster, S.BURN, fx.amount, side)
 				notes.append("%s gains %d Burn" % [caster.display_name, fx.amount])
 			K.CHILL:
-				dealt += StatusSystem.apply_status(target, S.CHILL, fx.amount, side)
-				notes.append("+%d Chill" % fx.amount)
+				dealt += _apply_debuff(debuff_on, S.CHILL, fx.amount, side, notes, "Chill", debuff_on != target)
 			K.FORTIFY:
 				caster.shield += fx.amount
 				notes.append("+%d Shield" % fx.amount)
@@ -184,11 +222,14 @@ static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantSt
 				caster.add_status(S.TAILWIND, fx.amount)
 				notes.append("+%d Tailwind" % fx.amount)
 			K.DECAY:
-				dealt += StatusSystem.apply_status(target, S.DECAY, fx.amount, side)
-				notes.append("+%d Decay" % fx.amount)
+				dealt += _apply_debuff(debuff_on, S.DECAY, fx.amount, side, notes, "Decay", debuff_on != target)
 			K.CONDUCTIVE:
-				target.add_status(S.CONDUCTIVE, fx.amount)
-				notes.append("+%d Conductive" % fx.amount)
+				if debuff_on != null and not debuff_on.is_player and not debuff_on.is_dead():
+					debuff_on.add_status(S.CONDUCTIVE, fx.amount)
+					if debuff_on != target:
+						notes.append("+%d Conductive on %s" % [fx.amount, debuff_on.display_name])
+					else:
+						notes.append("+%d Conductive" % fx.amount)
 			K.HEAL:
 				notes.append("heals %d HP" % caster.heal(fx.amount))
 

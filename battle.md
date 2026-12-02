@@ -1,6 +1,6 @@
 # Current Battle Mechanics
 
-This describes the live fight (`scripts/battle/new/`, `level_battle.tscn`), not the older `battle_template_controller.gd` and not planned features. Tunables live in `scripts/battle/data/battle_config.gd`. Level curves and \(P(L)\) live in `scripts/run/battle_balance.gd` and `docs/battle_balance_model.md`.
+This describes the live fight (`scripts/battle/new/`, `level_battle.tscn`), not planned features. Tunables live in `scripts/battle/data/battle_config.gd`. Level curves and \(P(L)\) live in `scripts/run/battle_balance.gd` and `docs/battle_balance_model.md`.
 
 ## 1. Battle overview
 
@@ -181,12 +181,12 @@ Shapes are the row strings in `demo_spell_library.gd`. `F I E W L D` are require
 
 Shield amounts and heals on these spells are flat. They are not scaled by \(P(L)\). Detonate and Smite per-point numbers are L1 anchors and are scaled (section 5).
 
-Heal and buff tiles apply once per spell. A debuff tile applies once per target, so an all-enemy spell can debuff each living enemy without healing or buffing more than once.
+Heal and buff tiles apply once per spell, on the caster. A debuff tile applies once per enemy. A spell aimed at the player puts that debuff on the current enemy instead of the player. An all-enemy spell can debuff each living enemy without healing or buffing more than once.
 
 ### Cast order for one spell
 
 ```text
-special tiles on this target
+special tiles: heal and buff on the caster, debuff on the enemy
   -> Tailwind, Shatter, Conductive bonuses
   -> Detonate and Smite bonuses
   -> damage
@@ -476,8 +476,8 @@ A tile that is not matched stays for 5 player turns, including the turn it appea
 | Tile | On match |
 |---|---|
 | Heal | `ceil(caster max HP × 0.10)` restored to the caster |
-| ATK/DEF/SPD buff | One stack of +60% on that stat for 3 turns |
-| ATK/DEF/SPD debuff | One stack of −60% on that stat for 3 turns |
+| ATK/DEF/SPD buff | One stack of +60% on that stat for 3 turns, on the caster |
+| ATK/DEF/SPD debuff | One stack of −60% on that stat for 3 turns, on the enemy. A player-targeted spell still puts this on the current enemy |
 
 Each consumed special grants 6 charge. A new application adds another stack. It does not replace the one already there. Two ATK buffs are ×2.20 (`1 + 0.60 × 2`). A buff stack and a debuff stack on the same stat cancel in the multiplier (`1 + 0.60 × (buffs − debuffs)`), and the result does not drop below ×0.10. Each stack ticks at the start of that unit's turn, before they act.
 
