@@ -7,6 +7,24 @@ static func _get_fragment_pool() -> Array[FragmentDefinition]:
 	var out: Array[FragmentDefinition] = []
 	out.append_array(StarterContent.fragments())
 	out.append_array(StarterContent.reward_fragments())
+	var shared_ids = FragmentLibrary.shared_ids()
+	var all_elements = [
+		Elements.Element.FIRE, Elements.Element.ICE, Elements.Element.EARTH,
+		Elements.Element.WIND, Elements.Element.LIGHTNING, Elements.Element.DARK
+	]
+	for pid in shared_ids:
+		var rarity = FragmentLibrary.rarity_of(pid)
+		
+		# Epic: After player reached lv.6
+		if rarity == "epic" and RunState.player_level <= 6:
+			continue
+		for el in all_elements:
+			var frag = FragmentLibrary.shared(pid, el)
+			if frag != null:
+				out.append(frag)	
+	# Core: After player defeated mini-boss
+	if RunState.current_layer >= 8:
+		out.append_array(FragmentLibrary.core_fragments())
 	return out
 
 static func _get_spell_pool() -> Array[SpellDefinition]:
@@ -42,8 +60,7 @@ static func _get_random_reward(type: RewardType, filter_value: String = "") -> D
 	match type:
 		RewardType.FRAGMENT:
 			pool = _get_fragment_pool()
-			if filter_owned:
-				pool = pool.filter(func(f: FragmentDefinition): return not RunState.owns_fragment(f.id))
+			pool = pool.filter(func(f: FragmentDefinition): return not RunState.owns_fragment(f.id))
 		RewardType.SPELL:
 			pool = _get_spell_pool()
 			if filter_value != "":
