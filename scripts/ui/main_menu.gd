@@ -9,6 +9,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	AudioManager.play_exploration()
 	_new_game.pressed.connect(_on_new_game)
 	_quit.pressed.connect(_on_quit)
 	_new_game.grab_focus()

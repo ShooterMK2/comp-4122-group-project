@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmjp6svx3tg8e"
-path="res://.godot/imported/title.png-83dc6d32726ba3620ae69cb698dd3956.ctex"
+path="res://.godot/imported/title.png-690e1cb3f5e3fdba569ae3b99a12fe56.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/UI/Cryo's Mini GUI/Buttons/title.png"
-dest_files=["res://.godot/imported/title.png-83dc6d32726ba3620ae69cb698dd3956.ctex"]
+source_file="res://assets/ui/Cryo's Mini GUI/Buttons/title.png"
+dest_files=["res://.godot/imported/title.png-690e1cb3f5e3fdba569ae3b99a12fe56.ctex"]
 
 [params]
 

@@ -40,6 +40,7 @@ var _ignore_drag := false
 
 
 func _ready() -> void:
+	AudioManager.play_battle()
 	_deadlock.hide()
 	_level_up_modal = LevelUpModalScript.new()
 	add_child(_level_up_modal)

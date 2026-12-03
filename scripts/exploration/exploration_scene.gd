@@ -66,6 +66,7 @@ var _overlay_busy := false
 var _returning_to_menu := false
 
 func _ready() -> void:
+	AudioManager.play_exploration()
 	if RunState.pending_node_to_clear != "":
 		if RunState.pending_node_to_clear not in RunState.cleared_nodes:
 			RunState.cleared_nodes.append(RunState.pending_node_to_clear)
