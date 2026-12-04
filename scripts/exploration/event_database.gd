@@ -9,7 +9,7 @@ const EVENTS = {
 		"description": "You find a recently extinguished campfire. A scattered backpack lies nearby.",
 		"terrains": ["None", "Snow"],
 		"choices": [
-			{"text": "Search the backpack (+30 Gold, -1 Morality)", "effects": [{"type": "gold", "value": 30}], "morality": -1},
+			{"text": "Search the backpack (+60 Gold, -1 Morality)", "effects": [{"type": "gold", "value": 60}], "morality": -1},
 			{"text": "Rest here (+20 HP)", "effects": [{"type": "hp", "value": 20}], "morality": 0},
 			{"text": "Leave", "effects": [], "morality": 0}
 		]
@@ -20,7 +20,7 @@ const EVENTS = {
 		"description": "A traveler is trapped in the snow. He begs for help.",
 		"terrains": ["None", "Snow"],
 		"choices": [
-			{"text": "Help him (+30 XP, -15 HP, +1 Morality)", "effects": [{"type": "hp", "value": -15}, {"type": "xp", "value": 30}], "morality": 1},
+			{"text": "Help him (+50 XP, -15 HP, +1 Morality)", "effects": [{"type": "hp", "value": -15}, {"type": "xp", "value": 50}], "morality": 1},
 			{"text": "Rob him (+50 Gold, -1 Morality)", "effects": [{"type": "gold", "value": 50}], "morality": -1},
 			{"text": "Ignore him", "effects": [], "morality": 0}
 		]
@@ -31,7 +31,7 @@ const EVENTS = {
 		"description": "A merchant lies dead in the snow, clutching a locked chest.",
 		"terrains": ["None", "Snow"],
 		"choices": [
-			{"text": "Bury him (+10 XP, +1 Morality)", "effects": [{"type": "xp", "value": 10}], "morality": 1},
+			{"text": "Bury him (+30 XP, +1 Morality)", "effects": [{"type": "xp", "value": 30}], "morality": 1},
 			{"text": "Break the chest (+30 Gold, -1 Morality)", "effects": [{"type": "gold", "value": 30}], "morality": -1},
 			{"text": "Leave", "effects": [], "morality": 0}
 		]
@@ -44,9 +44,9 @@ const EVENTS = {
 		"description": "An altar of vines and stone holds three glowing orbs: red, blue, and green.",
 		"terrains": ["Forest"],
 		"choices": [
-			{"text": "Touch the Red Orb (+Fire Spell, -15 HP)", "effects": [{"type": "hp", "value": -15}, {"type": "spell", "value": "fire"}], "morality": 0},
-			{"text": "Touch the Blue Orb (+Ice Spell, -15 HP)", "effects": [{"type": "hp", "value": -15}, {"type": "spell", "value": "ice"}], "morality": 0},
-			{"text": "Leave", "effects": [], "morality": 0}
+			{"text": "Touch the Red Orb (+Fire Spell, -10 HP)", "effects": [{"type": "hp", "value": -10}, {"type": "spell", "value": "fire"}], "morality": 0},
+			{"text": "Touch the Blue Orb (+Ice Spell, -10 HP)", "effects": [{"type": "hp", "value": -10}, {"type": "spell", "value": "ice"}], "morality": 0},
+			{"text": "Worship and Leave (+30 HP)", "effects": [{"type": "hp", "value": 30}], "morality": 0}
 		]
 	},
 	"MYSTIC_SPRING": {
@@ -55,7 +55,7 @@ const EVENTS = {
 		"description": "You discover a spring glowing with soft light.",
 		"terrains": ["Forest"],
 		"choices": [
-			{"text": "Drink (+30 HP)", "effects": [{"type": "hp", "value": 30}], "morality": 0},
+			{"text": "Drink (+20 HP)", "effects": [{"type": "hp", "value": 20}], "morality": 0},
 			{"text": "Bathe (+Random Fragment)", "effects": [{"type": "fragment", "value": "random"}], "morality": 0},
 			{"text": "Leave", "effects": [], "morality": 0}
 		]
@@ -67,7 +67,7 @@ const EVENTS = {
 		"terrains": ["Forest"],
 		"choices": [
 			{"text": "Free it (+20 XP, +1 Morality)", "effects": [{"type": "xp", "value": 20}], "morality": 1},
-			{"text": "Kill it (+Random Spell, -1 Morality)", "effects": [{"type": "spell", "value": "random"}], "morality": -1},
+			{"text": "Kill it (+Random Fragment, -1 Morality)", "effects": [{"type": "fragment", "value": "random"}], "morality": -1},
 			{"text": "Leave", "effects": [], "morality": 0}
 		]
 	},
@@ -91,8 +91,8 @@ const EVENTS = {
 		"terrains": ["Desert"],
 		"choices": [
 			{"text": "Listen (+20 XP)", "effects": [{"type": "xp", "value": 20}], "morality": 0},
-			{"text": "Attack (Enter Battle, +Spell)", "effects": [{"type": "battle", "value": "elite"}], "morality": -1},
-			{"text": "Give offerings (-20 Gold, +30 XP, +1 Morality)", "effects": [{"type": "gold", "value": -20}, {"type": "xp", "value": 30}], "morality": 1}
+			{"text": "Attack (Enter Battle)", "effects": [{"type": "battle", "value": "elite"}], "morality": 0},
+			{"text": "Give offerings (-20 Gold, +50 XP, +1 Morality)", "effects": [{"type": "gold", "value": -20}, {"type": "xp", "value": 50}], "morality": 1}
 		]
 	},
 	"THIRSTY_REFUGEES": {
@@ -102,7 +102,7 @@ const EVENTS = {
 		"terrains": ["Desert"],
 		"choices": [
 			{"text": "Share water (-10 Gold, +1 Morality)", "effects": [{"type": "gold", "value": -10}], "morality": 1},
-			{"text": "Rob them (+20 Gold, -1 Morality)", "effects": [{"type": "gold", "value": 20}], "morality": -1},
+			{"text": "Rob them (+30 Gold, -1 Morality)", "effects": [{"type": "gold", "value": 30}], "morality": -1},
 			{"text": "Ignore them", "effects": [], "morality": 0}
 		]
 	},
@@ -115,7 +115,7 @@ const EVENTS = {
 		"terrains": ["Volcano"],
 		"choices": [
 			{"text": "Use ice magic (-1 Ice Fragment, +100 Gold, +Random Spell)", "effects": [{"type": "gold", "value": 100}, {"type": "spell", "value": "random"}], "morality": 0},
-			{"text": "Jump across (-50 HP, +100 Gold, +Random Spell)", "effects": [{"type": "hp", "value": -50}, {"type": "gold", "value": 100}, {"type": "spell", "value": "random"}], "morality": 0},
+			{"text": "Jump across (-30 HP, +100 Gold, +Random Spell)", "effects": [{"type": "hp", "value": -30}, {"type": "gold", "value": 100}, {"type": "spell", "value": "random"}], "morality": 0},
 			{"text": "Leave", "effects": [], "morality": 0}
 		]
 	}
