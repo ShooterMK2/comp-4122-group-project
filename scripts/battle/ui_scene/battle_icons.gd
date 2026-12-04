@@ -1,8 +1,6 @@
 class_name BattleIcons
 extends RefCounted
-# Pixel icons in the same framed style as the spell and status art.
-# One texture per effect. Terrain attacks fill the plate with the element
-# color. Defense and speed keep the symbol, on a gray plate with no hue.
+# Terrain attacks use the element color. Defense and speed stay on a gray plate.
 
 const DIR := "res://assets/icons/battle/"
 const _STAT: Array[String] = ["atk", "def", "spd"]

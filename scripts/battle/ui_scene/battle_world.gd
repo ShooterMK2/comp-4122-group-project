@@ -1,7 +1,6 @@
 class_name BattleWorld
 extends Node2D
-# The 2D stage. The two ReferenceRect zones in battlefield.tscn decide where
-# the player and the enemies stand; this script only reads them (via layout()).
+# Places actors from the zone rects passed to layout().
 
 const ENEMY_SPACING_MAX := 170.0        # TUNABLE: widest gap between enemy centres
 const PLAYER_HEIGHT := 100.0

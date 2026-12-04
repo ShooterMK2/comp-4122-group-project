@@ -1,7 +1,6 @@
 class_name BattleFlow
 extends RefCounted
-# The single source of truth for "what is the battle doing right now".
-# The controller asks these predicates before accepting any input.
+# Phase gate. BattleController checks these before it accepts input.
 
 enum Phase { SETUP, ENEMY_TURN, CHANTING, CASTING, DEADLOCK, ENDED }
 

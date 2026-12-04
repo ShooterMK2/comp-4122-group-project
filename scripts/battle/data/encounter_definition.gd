@@ -1,7 +1,7 @@
 class_name EncounterDefinition
 extends Resource
-# Level data: one .tres per battle in res://resources/encounters/.
-# Add enemies in the inspector (one entry per enemy on the field). Stats live in each EnemyDefinition.
+# Terrain ids and the enemy list for one fight.
+# Map fights are built in code. A .tres file is the editor fallback.
 
 const MAX_ENEMIES := 6                 # TUNABLE: the battlefield lays out up to this many
 

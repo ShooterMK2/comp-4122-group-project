@@ -1,7 +1,6 @@
 class_name BattleOutcome
 extends RefCounted
-# Writes the finished battle back into RunState and builds the BattleResult.
-# Rewards (card / item choice) are the next milestone and will hook in here.
+# Writes the finished fight back to RunState.
 
 
 static func conclude(state: BattleState, won: bool) -> BattleResult:

@@ -1,6 +1,5 @@
 class_name SpellCard
 extends Control
-# One spell card. Shows a spell, a counter badge, and can be clicked or dragged in the Casting Period.
 
 signal clicked(definition: SpellDefinition, is_double: bool)
 

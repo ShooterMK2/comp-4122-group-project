@@ -1,8 +1,7 @@
 class_name SpriteSlot
 extends Control
-# Fits an animated sprite into this slot: aspect kept, bottom-centred, never
-# enlarged past max_upscale. Tree:  SpriteSlot (this) > Fit (Node2D) > Sprite
-# Animate only "Sprite". Fit carries the fitted scale; never animate it.
+# Aspect kept, bottom-centred, never larger than max_upscale.
+# Animate Sprite only. Fit holds the fitted scale.
 
 @export var reference_size := Vector2.ZERO   # frame size used for fitting; ZERO = auto
 @export var max_upscale := 1.0               # 1.0 = never enlarge art beyond native size

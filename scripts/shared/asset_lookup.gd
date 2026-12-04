@@ -12,7 +12,6 @@ const ENV_FALLBACK_ID := "cave"              # used when a terrain has no art ye
 const LEGACY_BACKGROUND := "res://assets/textures/environments/ComfyUI_temp_zhdlv_00027_.png"
 const STATUS_ICON_DIRS := [
 	"res://assets/textures/status/",
-	"res://assets/textures/ui/status/",
 	"res://assets/icons/statuses/",
 ]
 const EXTENSIONS := ["png", "webp"]

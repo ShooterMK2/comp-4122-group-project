@@ -1,8 +1,6 @@
 class_name TargetDetail
 extends PanelContainer
-# Details of the inspected target. Display only.
-
-# TUNABLE: [row label, key in the DamageCalculator.explain_* result]
+# MULTS row: [label, key in DamageCalculator.explain_*].
 const MULTS := [["Attack mod", "attack"], ["Ultimate", "ultimate"], ["Terrain", "attack_terrain"],
 	["Spell tier", "other"], ["Defence", "defence"], ["Element", "elemental"],
 	["Break", "break"], ["Random", "random"]]

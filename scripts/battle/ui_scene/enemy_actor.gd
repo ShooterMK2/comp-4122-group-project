@@ -1,8 +1,6 @@
 class_name EnemyActor
 extends Control
-# An enemy on the battlefield: sprite, hitbox, name, weak-spot icons, HP bar, status icons.
-# Scene nodes: ActorHitbox, SpriteWarpper/SpriteSlot (with Sprite), Placeholder (with Label),
-# and SpriteUI holding NameLabel, WeakspotRow, HpBar (with HpLabel), StatusRow.
+# Enemy card: art, name, weaknesses, HP, and statuses.
 
 signal clicked
 signal spell_dropped(definition: SpellDefinition)
@@ -49,7 +47,6 @@ func _ready() -> void:
 	_break_shield.offset_bottom = -4.0
 
 
-# Call after the actor has been added to the tree.
 func setup(def: EnemyDefinition) -> void:
 	if not is_node_ready():
 		await ready

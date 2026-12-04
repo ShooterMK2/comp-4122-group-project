@@ -36,13 +36,12 @@ const FIXED_TYPES = {
 	"12_0": "BATTLE",	# Final Boss
 }
 
-## Map encounter tiers (minors use terrain pools; elite/boss use dummy placeholders).
+## Node id -> encounter tier. Unlisted battles are minor.
 const FIXED_TIERS = {
 	"8_0": &"elite",
 	"12_0": &"boss",
 }
 
-# Determines the terrain
 func get_terrain(layer_idx: int) -> String:
 	if layer_idx <= 1: return "None"
 	elif layer_idx <= 4: return "Snow"

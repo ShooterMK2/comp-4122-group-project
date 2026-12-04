@@ -1,6 +1,6 @@
 class_name BoardGrid
 extends GridContainer
-# The 10x10 board. The 100 BoardCell nodes are placed in board.tscn; this script only fills them.
+# Fills the BoardCell nodes already placed in board.tscn.
 
 signal cell_clicked(anchor: Vector2i)
 signal fragment_dropped(hand_index: int, anchor: Vector2i)
@@ -117,7 +117,7 @@ func _same_outline(p: Vector2i, color: Color) -> bool:
 	return outlined.has(p) and outlined[p] == color
 
 
-# Gold star in the top-left corner of the strongest match. Created lazily on the cell.
+# Created on the cell the first time the strongest match needs it.
 func _set_star(cell: BoardCell, on: bool) -> void:
 	var star := cell.get_node_or_null("StrongStar") as Label
 	if star == null:

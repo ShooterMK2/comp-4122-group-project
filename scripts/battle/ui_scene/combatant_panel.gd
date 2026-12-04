@@ -1,7 +1,6 @@
 class_name CombatantPanel
 extends PanelContainer
-# One enemy. Shows data, reports clicks and spell drops. Never changes game state.
-# Order top to bottom: name, HP bar, status, weaknesses, intent.
+# Enemy row. Reports clicks and spell drops.
 
 signal clicked
 signal spell_dropped(definition: SpellDefinition)

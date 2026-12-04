@@ -1,6 +1,6 @@
 class_name _DeadlockOverlay
 extends Control
-# Shown when no fragment fits. Two choices; it only reports which one the player picked.
+# Reports Backlash or Fizzle. No battle rules.
 
 signal backlash_chosen
 signal fizzle_chosen

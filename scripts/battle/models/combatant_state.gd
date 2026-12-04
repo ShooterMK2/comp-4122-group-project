@@ -193,7 +193,7 @@ func apply_stat_mod(stat: int, is_buff: bool, turns: int) -> void:
 	stacks[stat] = [left]
 	_refresh_stat_multipliers()
 
-## Drop one turn from every stack. A stack at 0 is removed. Call at the start of this unit's turn.
+## One turn off every stack. A stack at 0 is removed. Runs at the start of this unit's turn.
 func advance_stat_timers() -> void:
 	stat_buff_stacks = _tick_stat_stacks(stat_buff_stacks)
 	stat_debuff_stacks = _tick_stat_stacks(stat_debuff_stacks)

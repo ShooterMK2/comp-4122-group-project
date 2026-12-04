@@ -1,14 +1,8 @@
 class_name MinorEnemyLibrary
 extends RefCounted
-# Zone 1 minor enemies by primary terrain. Built in code (skills + weak/strong).
-# Rule: weaknesses.size() > strengths.size(). No weak/strong overlap.
-# Counts are mixed on purpose (1/0, 2/0, 3/0, 2/1, 3/1, 3/2, 4/1, 4/2, 5/1).
-# The elements still follow the creature: ice bodies resist Ice, straw burns, and so on.
-# Attack tiers by area: None/Snow mostly Light (few Medium);
-# Forest/Desert mostly Medium (few Light); Volcano Heavy + Medium balance.
-# Banner names come from SkillDefinition.minor_*: Feather Flick / Swift Cut /
-# Steady Strike / Crushing Blow / Cataclysm Smash, the ailment name, Recovery, or
-# Attack/Defense/Speed Up/Down. Skill ids stay unique.
+# Zone 1 minors, one pool per primary terrain.
+# Weakness count is always greater than strength count, with no overlap.
+# None/Snow lean Light, Forest/Desert lean Medium, Volcano mixes Heavy and Medium.
 
 const E := Elements.Element
 const A := AilmentTypes.Ailment

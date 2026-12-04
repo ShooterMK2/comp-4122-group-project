@@ -1,8 +1,6 @@
 class_name HoverIcon
 extends PanelContainer
-# Icon built on the StatusChip scene: art (or a letter fallback), a highlight frame and a
-# hover popup with details. Used by the CharacterIcon and TerrainChip scenes.
-# Shows data only; it never changes game state.
+# StatusChip with a highlight frame and a hover popup.
 
 const FRAME_COLOR := Color(1.0, 0.9, 0.1)
 const FRAME_WIDTH := 3.0

@@ -162,7 +162,7 @@ func clear_cells(cells: Array) -> void:
 		_special_ages[index] = 0
 	changed.emit()
 
-# Used by "Reset turn": tiles now persist, so we restore instead of emptying.
+# Copy of tiles, specials, ages, and locks.
 func snapshot() -> Dictionary:
 	return {
 		"tiles": _tiles.duplicate(),

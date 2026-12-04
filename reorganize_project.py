@@ -10,7 +10,7 @@ What it does
   1. Moves every .gd file (and its .uid sidecar) under scripts/, scenes under scenes/.
   2. Fixes naming: assset_lookup.gd -> asset_lookup.gd, content/enounters -> encounters.
   3. Rewrites res:// paths inside .gd/.tscn/.tres/project.godot/.cfg/.md files.
-  4. Creates the planned (empty) folders with a .gitkeep so git tracks them.
+  4. Does not create empty placeholder folders.
 It uses `git mv` when the folder is a git repo, otherwise a plain move.
 """
 import argparse
@@ -43,28 +43,20 @@ DIR_MAP = {
     "shared": "scripts/shared",
 }
 
-# Folders created for planned systems (see README sections 1-10).
+# Directories the migration may still need to ensure exist. Empty placeholders are not created.
 PLANNED_DIRS = [
-    "scripts/autoload", "scripts/shared",
+    "scripts/shared",
     "scripts/battle/data", "scripts/battle/models", "scripts/battle/systems",
-    "scripts/battle/ui", "scripts/battle/ai", "scripts/battle/terrain",
+    "scripts/battle/terrain",
     "scripts/content/spells", "scripts/content/encounters",
     "scripts/content/enemies", "scripts/content/items",
-    "scripts/player", "scripts/progression",
-    "scripts/items", "scripts/inventory", "scripts/economy",
-    "scripts/exploration", "scripts/save", "scripts/ui", "scripts/debug", "scripts/utils",
-    "scenes/main", "scenes/battle/ui", "scenes/exploration",
-    "scenes/ui", "scenes/components", "scenes/debug",
-    "resources/spells/fire", "resources/spells/ice", "resources/spells/earth",
-    "resources/spells/wind", "resources/spells/lightning", "resources/spells/dark",
-    "resources/spells/templates", "resources/fragments", "resources/enemies",
-    "resources/encounters", "resources/items", "resources/characters",
-    "resources/boards", "resources/themes",
-    "assets/characters", "assets/enemies", "assets/textures/tiles", "assets/textures/ui",
+    "scripts/exploration", "scripts/ui", "scripts/debug",
+    "scenes/battle/ui", "scenes/exploration", "scenes/ui",
+    "resources/enemies", "resources/encounters", "resources/characters",
+    "assets/characters", "assets/enemies", "assets/textures/tiles",
     "assets/textures/environments", "assets/icons/elements", "assets/icons/statuses",
-    "assets/icons/spells", "assets/icons/items", "assets/vfx",
-    "assets/audio/sfx", "assets/audio/music", "assets/fonts",
-    "tests", "docs",
+    "assets/icons/spells", "assets/icons/items", "assets/fonts",
+    "docs",
 ]
 
 SKIP_TOP = {".git", ".godot", "addons", "assets", "scripts", "scenes",
@@ -166,10 +158,9 @@ def main():
     if args.apply:
         for d in PLANNED_DIRS:
             p = root / d
+            if p.exists():
+                continue
             p.mkdir(parents=True, exist_ok=True)
-            keep = p / ".gitkeep"
-            if not any(p.iterdir()):
-                keep.touch()
         for top in OLD_ROOT_DIRS:
             base = root / top
             if base.exists():

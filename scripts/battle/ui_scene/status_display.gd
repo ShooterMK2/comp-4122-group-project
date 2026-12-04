@@ -1,7 +1,6 @@
 class_name StatusDisplay
 extends RefCounted
-# Turns a CombatantState into a flat list of chip entries (status stacks, shield, stat buffs).
-# Entry: {key, icon, letter, color, count, tooltip}
+# Chip entry: {key, icon, letter, color, count, tooltip}.
 
 const COLORS := {
 	"burn": Color(0.95, 0.4, 0.15),

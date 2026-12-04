@@ -17,7 +17,6 @@ static func resolve_queue(queue: Array[QueuedSpell], state: BattleState,
 		total += resolve_spell(q, state, _log)
 	return total
 
-# A board spell: the caster is the player, the target is the selected enemy.
 static func resolve_spell(q: QueuedSpell, state: BattleState, log: Array[String]) -> int:
 	var targets: Array[CombatantState] = []
 	if q.definition.target_kind == SpellDefinition.TargetKind.SELF:
@@ -121,9 +120,8 @@ static func resolve_basic_attack(tile_count: int, state: BattleState,
 	_log.append("Tiles on board: %d -> %d basic dmg to %s." % [tile_count, dealt, target.display_name])
 	return dealt
 
-# ---------- generic: anyone casts a spell ----------
-# Order: 1 passive modifiers (Tailwind, Shatter, Conductive)  2 consumers (Detonate, Smite)
-#        3 damage  4 Conductive splash  5 appliers (statuses, Fortify, Heal ...)
+# Order: Tailwind / Shatter / Conductive, then Detonate / Smite, then damage,
+# then Conductive splash, then status and shield appliers.
 static func cast(d: SpellDefinition, caster: CombatantState, chosen: CombatantState,
 		state: BattleState, _log: Array[String]) -> int:
 	var target := caster if d.target_kind == SpellDefinition.TargetKind.SELF else chosen

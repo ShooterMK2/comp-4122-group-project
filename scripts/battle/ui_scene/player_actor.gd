@@ -1,7 +1,6 @@
 class_name PlayerActor
 extends Control
-# Battlefield body of the player. Shows art only: HP, charge and status live in PlayerPanel.
-# Call setup() after the actor has been added to the tree.
+# Art only. HP, charge, and statuses are on PlayerPanel.
 
 @export var max_scale := 1.5 
 @onready var _slot: Control = $SpriteWrapper/SpriteSlot
@@ -39,7 +38,6 @@ func set_dead(dead: bool) -> void:
 	modulate = Color(0.45, 0.45, 0.45) if dead else Color.WHITE
 
 
-# Fit the opaque art inside the slot, bottom-centred.
 func _refit() -> void:
 	if _sprite.sprite_frames == null or _used.size.x <= 0.0 or _used.size.y <= 0.0:
 		return

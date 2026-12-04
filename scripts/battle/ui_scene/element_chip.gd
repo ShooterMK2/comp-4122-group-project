@@ -1,6 +1,5 @@
 class_name ElementChip
 extends PanelContainer
-# One element icon. Used in the WEAK / STRONG rows.
 
 func show_element(e: int) -> void:
 	visible = true

@@ -448,8 +448,8 @@ func set_run_hp(value: int) -> void:
 	run_hp = clampi(value, 0, run_max_hp())
 	changed.emit()
 
-## Call before the battle scene opens. `layer` and `node_index` are the map
-## position to return to if the fight is lost.
+## Stores HP and map position so a loss can restore them.
+## `layer` and `node_index` are the node to return to.
 func note_battle_entry(layer: int, node_index: int) -> void:
 	_battle_return_hp = run_hp
 	_battle_return_layer = layer

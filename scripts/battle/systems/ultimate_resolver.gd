@@ -1,6 +1,6 @@
 class_name UltimateResolver
 extends RefCounted
-# Applies the equipped player ultimate. Charge spend / gauge clear happen in the controller.
+# BattleController spends the charge before calling this.
 
 static func charge_ratio(spent: float) -> float:
 	return clampf((spent - 100.0) / 50.0, 0.0, 1.0)

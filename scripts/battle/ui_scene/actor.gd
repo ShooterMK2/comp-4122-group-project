@@ -1,7 +1,6 @@
 class_name Actor
 extends Node2D
-# One combatant's body in the 2D world. Origin = feet, so position.y is the ground line.
-# Scene needs: Sprite (Sprite2D), Placeholder (ColorRect) with a child Label.
+# Feet are the origin, so position.y is the ground line.
 
 const FRAME_COLOR := Color(1.0, 0.85, 0.2)   # TUNABLE: selection frame
 const FRAME_WIDTH := 2.0

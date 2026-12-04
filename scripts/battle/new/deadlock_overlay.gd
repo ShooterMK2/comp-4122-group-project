@@ -1,6 +1,6 @@
 class_name n_DeadlockOverlay
 extends Control
-# Backlash / Fizzle choice. Shows text and reports the button pressed; holds no rules.
+# Reports Backlash or Fizzle. No battle rules.
 
 signal backlash_pressed
 signal fizzle_pressed

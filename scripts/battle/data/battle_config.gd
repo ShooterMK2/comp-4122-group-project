@@ -1,6 +1,6 @@
 class_name BattleConfig
 extends RefCounted
-# ALL balance numbers live here. Tweak freely.
+# Tunable battle constants. Spell coefficients live in BattleBalance.
 
 const E := Elements.Element
 const BOARD_SIZE := Vector2i(10, 10)

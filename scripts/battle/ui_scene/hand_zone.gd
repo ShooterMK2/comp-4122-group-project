@@ -1,6 +1,6 @@
 class_name HandZone
 extends HFlowContainer
-# A pool of 8 HandCard slots. Fills them from the hand. Never creates nodes.
+# Fills the HandCard slots already in the scene.
 
 signal card_selected(index: int)
 signal card_rotate(index: int)

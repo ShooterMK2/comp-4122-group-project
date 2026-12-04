@@ -1,8 +1,7 @@
 class_name DeadlockResolver
 extends RefCounted
-# Resolves a deadlocked casting board. Both options end the player's turn:
-#   Backlash - pay HP, clear the board, tiles deal base damage
-#   Fizzle   - free clear, no damage
+# Backlash pays HP, clears the board, and deals tile damage. Fizzle only clears.
+# Neither function advances the phase. BattleController ends the turn.
 
 # HP cost = (BASE + PROGRESSION * earlier uses) * max HP, rounded up.
 static func hp_cost(state: BattleState) -> int:
@@ -18,7 +17,6 @@ static func check_backlash(state: BattleState) -> Dictionary:
 			"reason": "Not enough HP: Backlash must leave you with at least %d." % BattleConfig.BACKLASH_MIN_HP_AFTER}
 	return {"ok": true, "cost": cost, "reason": ""}
 
-# Ends your turn (the controller calls _finish_turn afterwards).
 static func backlash(state: BattleState, board: CastingBoardModel, _log: Array[String]) -> bool:
 	var check := check_backlash(state)
 	if not check["ok"]:
@@ -33,7 +31,6 @@ static func backlash(state: BattleState, board: CastingBoardModel, _log: Array[S
 	SpellResolver.resolve_basic_attack(tiles, state, _log)
 	return true
 
-# Also ends your turn.
 static func fizzle(board: CastingBoardModel, _log: Array[String]) -> void:
 	var tiles := board.filled_count()
 	board.reset()

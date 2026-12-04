@@ -1,6 +1,6 @@
 extends CanvasLayer
-# Tabbed inventory overlay. List tabs use list + fixed detail pane;
-# Equipments uses paper-doll + picker; Spells/Fragments use Deck|Owned cards.
+# List tabs use a list and a detail pane. Equipments uses a paper doll.
+# Spells and Fragments use Deck and Owned cards.
 
 signal closed
 signal _motion_tick

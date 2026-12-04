@@ -1,6 +1,5 @@
 class_name HandCard
 extends Button
-# One fragment in the hand. Shows its shape, can be selected, rotated and dragged.
 
 signal card_pressed(index: int)
 signal rotate_requested(index: int)

@@ -1,5 +1,4 @@
-# Returns every currently valid match, ordered by largest pattern first.
-# Supports all 4 rotations of each spell pattern (orientation-independent).
+# Every valid match, all 4 rotations, largest pattern first.
 static func find_matches(board: CastingBoardModel,
 		spells: Array[SpellDefinition]) -> Array[Dictionary]:
 	var matches: Array[Dictionary] = []
@@ -21,7 +20,7 @@ static func find_first_match(board: CastingBoardModel, spells: Array[SpellDefini
 	return matches[0] if not matches.is_empty() else {}
 
 
-# Validates a player-selected cell set against every spell and rotation.
+# Spells whose pattern matches the selected cells in any rotation.
 static func match_selection(board: CastingBoardModel, cells: Array[Vector2i],
 		spells: Array[SpellDefinition]) -> Array[Dictionary]:
 	var matches: Array[Dictionary] = []

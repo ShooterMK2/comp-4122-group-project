@@ -1,9 +1,6 @@
 class_name PlayerPanel
 extends PanelContainer
-# Player HUD at the top-left of the player zone: portrait, HP bar, charge bar, status icons.
-# The portrait is the ultimate button; its frame glows while the ultimate can be cast.
-# Charge is a blue bar directly under HP. The percent sits on the bar. A gold tick marks
-# the ready point (100 of 150), which is about 67%.
+# Portrait button casts the ultimate. The charge tick marks 100 of 150.
 
 signal ultimate_pressed
 signal clicked

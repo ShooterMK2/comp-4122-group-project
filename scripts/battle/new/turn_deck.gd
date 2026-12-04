@@ -1,8 +1,7 @@
 class_name TurnDeck
 extends RefCounted
-# The player's hand for the current turn on top of the fragment deck's draw/discard piles.
-# Rules: a placed fragment goes to the discard pile at once; fragments still in hand when the
-# turn ends are discarded too. FragmentDeckDraw reshuffles the discard pile when it runs dry.
+# Placed fragments discard immediately. Cards still in hand discard at end of turn.
+# FragmentDeckDraw reshuffles when the draw pile is empty.
 
 var hand: Array[FragmentData] = []
 var _draw: FragmentDeckDraw

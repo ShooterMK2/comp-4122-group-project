@@ -1,7 +1,6 @@
 class_name TopPanel
 extends Control
-# Top bar: terrain, round and turn order. Call refresh(state) after every state change.
-# This is the only part that reads BattleState; the three displays just show plain data.
+# Terrain, round, and turn order. Child displays do not read BattleState.
 
 const ORDER_COUNT := 7
 

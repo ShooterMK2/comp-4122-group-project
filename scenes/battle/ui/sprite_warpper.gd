@@ -1,7 +1,6 @@
 class_name SpriteFit
 extends VBoxContainer
-# Fits the child Sprite2D inside this container (aspect kept), bottom-centred.
-# A VBoxContainer does not lay out Node2D children, so this script does it.
+# Aspect kept, bottom-centred. VBoxContainer does not lay out the Sprite2D child.
 
 @export var trim_transparent := true    # fit the visible pixels, not the empty margin
 

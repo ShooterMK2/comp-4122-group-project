@@ -1,6 +1,6 @@
 class_name BattleResult
 extends RefCounted
-# What the battle reports to whoever launched it. Contains no scene or UI references.
+# Returned to the scene that opened the fight.
 
 var won := false
 var run_over := false          # defeat is an instant loss; the launcher decides what that means

@@ -1,7 +1,6 @@
 class_name BattleController
 extends Control
-# Wires the battle scene to a BattleSession. Rules live in BattleSession; "what is allowed
-# right now" lives in BattleFlow; this node only translates UI input and redraws.
+# Input and redraw only. Rules stay in BattleSession. BattleFlow gates the phase.
 
 signal battle_finished(result: BattleResult)
 signal enemy_acted(enemy_index: int, text: String)
@@ -11,7 +10,7 @@ const EXPLORATION_SCENE := "res://scenes/exploration/exploration_scene.tscn"
 
 @export var encounter: EncounterDefinition
 @export var enemy_action_delay := 0.6
-## When true (default), build enemies from RunState / ZoneEncounters. Exported encounter is editor fallback.
+## Build the fight from RunState. The exported encounter is the editor fallback.
 @export var use_run_encounter := true
 
 @onready var _battlefield: BattlefieldPanel = %Battlefield
@@ -94,8 +93,7 @@ func _connect_signals() -> void:
 	_result.restart_pressed.connect(_on_result_confirmed)
 
 
-# Tab / mouse wheel cycles through the spells that fit the current manual selection.
-# Uses _input because Tab is otherwise consumed by focus navigation.
+# _input so Tab is not taken by focus navigation.
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
 			and not event.pressed and _dragging:
@@ -292,7 +290,7 @@ func _rotate(index: int) -> void:
 	_refresh_hand.call_deferred()
 
 
-# Placement only: with no fragment selected, clicks belong to the manual-selection handlers.
+# No fragment selected: the click is for manual selection.
 func _on_cell_clicked(anchor: Vector2i) -> void:
 	if not _flow.can_place() or _selected_fragment < 0:
 		return

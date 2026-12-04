@@ -1,9 +1,7 @@
 class_name BattleSession
 extends RefCounted
-# All battle rules for one fight, with no nodes and no UI.
-# Chanting model: matches that already exist on the board are "planned" (bright frames).
-# They are committed (queued + cleared) when you lock one, place a fragment onto one,
-# or press CAST.
+# Rules for one fight. No scene nodes.
+# A match stays on the board until it is locked, covered by a placement, or Cast.
 
 signal log_line(kind: String, text: String)
 

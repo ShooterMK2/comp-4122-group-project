@@ -1,7 +1,6 @@
 class_name BattlefieldPanel
 extends Control
-# Glue between the battle controller and the stage (current Control-based layout).
-# It never changes game state; the battle controller owns that.
+# Stage view. Does not change battle state.
 
 signal enemy_clicked(index: int)
 signal player_clicked
@@ -15,7 +14,7 @@ const POPUP_RISE := 36.0          # TUNABLE: pixels the popup floats upward
 const POPUP_TIME := 1.1           # TUNABLE: seconds before the popup has faded out
 const POPUP_FONT_SIZE := 16
 const POPUP_COLOR := Color(1.0, 0.45, 0.4)
-# Skill name plaque under the info bar. On screen for this long, then a short gap before the next skill.
+# Seconds the skill name stays up, then the gap before the next skill.
 const SKILL_BANNER_DURATION := 2.8
 const SKILL_BANNER_GAP := 0.2
 const SKILL_BANNER_TOP := 58.0
@@ -92,8 +91,6 @@ func _clear(slots: Container) -> void:
 		c.queue_free()
 
 
-# ---------- API used by the battle controller ----------
-
 func set_drop_enabled(on: bool) -> void:
 	_drop_enabled = on
 	for a in _enemy_slots.get_children():
@@ -101,8 +98,7 @@ func set_drop_enabled(on: bool) -> void:
 			a.call("set_drop_enabled", on)
 
 
-# can_ultimate is decided by the controller (phase + charge), so the panel never
-# duplicates the charge threshold.
+# can_ultimate is already decided by the controller.
 func refresh(state: BattleState, can_ultimate: bool) -> void:
 	var ult_name := "NONE"
 	var ult: UltimateDefinition = RunState.equipped_ultimate()
@@ -121,7 +117,7 @@ func refresh(state: BattleState, can_ultimate: bool) -> void:
 			actor.call("set_selected", not enemy.is_dead() and i == state.target_index)
 
 
-# Floating message beside the player panel. One at a time; a new call replaces the old one.
+# Replaces any popup already showing.
 func show_popup_at_player(text: String) -> void:
 	if _popup != null and is_instance_valid(_popup):
 		_popup.queue_free()
@@ -143,7 +139,7 @@ func show_popup_at_player(text: String) -> void:
 	tween.chain().tween_callback(label.queue_free)
 
 
-## Shows the skill name immediately. finish_enemy_skill_banner() clears it after 2.8 seconds.
+## Shown immediately. finish_enemy_skill_banner() waits out SKILL_BANNER_DURATION.
 func begin_enemy_skill_banner(_enemy_index: int, skill_name: String) -> void:
 	_clear_skill_banner()
 	var name_text := skill_name.strip_edges()
@@ -159,12 +155,12 @@ func begin_enemy_skill_banner(_enemy_index: int, skill_name: String) -> void:
 	_skill_banner_tween.tween_interval(SKILL_BANNER_DURATION)
 
 
-## Drops the skill plaque immediately. Used when the battle ends before the wait finishes.
+## Clears the skill name without waiting. Used if the battle ends first.
 func cancel_enemy_skill_banner() -> void:
 	_clear_skill_banner()
 
 
-## Waits out the 2.8 seconds, removes the banner, then leaves a short gap before the next skill.
+## Waits out the banner, then SKILL_BANNER_GAP.
 func finish_enemy_skill_banner() -> void:
 	var tween := _skill_banner_tween
 	if tween != null and tween.is_valid():

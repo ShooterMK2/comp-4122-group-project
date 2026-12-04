@@ -1,7 +1,6 @@
 class_name Battlefield
 extends Control
-# The battle picture: enemy and player actors, player panel, input relay.
-# It never changes game state; the battle controller owns that.
+# Relays clicks and drops. Does not change battle state.
 
 signal enemy_clicked(index: int)
 signal player_clicked
@@ -12,7 +11,7 @@ const ENEMY_ACTOR_SCENE := preload("res://scenes/battle/ui/enemy_actor.tscn")
 const PLAYER_ACTOR_SCENE := preload("res://scenes/battle/ui/player_actor.tscn")
 const ENEMY_HEIGHT := 128.0    # TUNABLE: on-screen enemy sprite height in pixels
 
-# Only for opening battlefield.tscn on its own. The controller drives everything via setup().
+# Editor preview only. BattleController calls setup().
 @export var encounter: EncounterDefinition
 @export var preview_on_ready := false
 

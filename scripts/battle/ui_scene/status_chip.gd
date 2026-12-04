@@ -1,7 +1,6 @@
 class_name StatusChip
 extends PanelContainer
-# One status icon with a stack number in the corner.
-# Scene needs unique-name children: Icon (TextureRect), Letter (Label), Count (Label).
+# Unique-name children: Icon (TextureRect), Letter (Label), Count (Label).
 
 func show_entry(e: Dictionary) -> void:
 	visible = true

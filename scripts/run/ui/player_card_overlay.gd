@@ -1,6 +1,5 @@
 extends CanvasLayer
-# Exploration Player Card: portrait, vitals, icon stats, gear, ultimate;
-# Details = base/level/equip/item breakdown + resistances + pending.
+# Portrait, vitals, gear, and ultimate. Details expands the stat breakdown.
 
 signal closed
 signal _motion_tick

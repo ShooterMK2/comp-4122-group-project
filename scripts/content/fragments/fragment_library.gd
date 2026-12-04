@@ -1,10 +1,7 @@
 class_name FragmentLibrary
 extends RefCounted
-# Fragment templates from spell_and_fragment_design_v2.md (10x10 board revision).
-#  - 30 shared patterns (9 Common, 15 Rare, 6 Epic): shape only, "X" = the chosen element.
-#    Epics are now 10-14 tiles within 5x5.
-#  - 18 Core fragments (3 per element): fixed shapes, boss rewards. Now 8-12 tiles within 5x5.
-#    Some ids keep their old names for compatibility (see comments).
+# "X" is the fragment's element. "." is empty.
+# COMMON / RARE / EPIC are shared shapes. CORE shapes are fixed per element.
 
 const E := Elements.Element
 const ELEMENT_LETTERS := {
@@ -165,7 +162,7 @@ static func rarity_of(pattern_id: StringName) -> String:
 	return ""
 
 
-# The 18 boss-reward Core fragments.
+# Boss-reward fragments. The element is fixed on the shape.
 static func core_fragments() -> Array[FragmentDefinition]:
 	var out: Array[FragmentDefinition] = []
 	for id in CORE.keys():

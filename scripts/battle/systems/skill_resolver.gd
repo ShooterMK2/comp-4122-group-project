@@ -1,6 +1,6 @@
 class_name SkillResolver
 extends RefCounted
-# Resolves enemy SkillDefinition actions. Does not use SpellResolver / board spells.
+# Enemy skills. Does not use the casting board.
 
 const K := SkillEffect.Kind
 const A := AilmentTypes.Ailment

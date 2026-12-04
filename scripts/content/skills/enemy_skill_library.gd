@@ -1,6 +1,6 @@
 class_name EnemySkillLibrary
 extends RefCounted
-# Loads authored enemy skill resources. Prefer referencing skills on EnemyDefinition .tres.
+# Skill resources under res://resources/skills/enemies/.
 
 const SKILL_DIR := "res://resources/skills/enemies/"
 

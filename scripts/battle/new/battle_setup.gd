@@ -1,6 +1,6 @@
 class_name BattleSetup
 extends RefCounted
-# Builds a BattleSession from the run: RunState (stats, gear, HP, decks) + an encounter.
+# Builds one fight from RunState and an encounter.
 
 
 ## Map / run entry: enemies from ZoneEncounters, terrain from RunState pending fields.
@@ -37,8 +37,7 @@ static func create(encounter: EncounterDefinition) -> BattleSession:
 	return session
 
 
-# The spells the player carries into battle: RunState's spell deck, capped at
-# RunConfig.SPELL_DECK_SIZE (the cap itself is set in run_config.gd).
+# Spell deck, capped at RunConfig.SPELL_DECK_SIZE.
 static func spell_loadout() -> Array[SpellDefinition]:
 	var out: Array[SpellDefinition] = []
 	var cap: int = RunConfig.SPELL_DECK_SIZE

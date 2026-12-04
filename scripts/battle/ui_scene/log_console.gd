@@ -1,8 +1,7 @@
 class_name LogConsole
 extends CanvasLayer
-# Pop-up battle log. Toggle with the backtick key. Display only.
 
-const TOGGLE_KEY := KEY_QUOTELEFT    # TUNABLE: backtick; matched on the physical key
+const TOGGLE_KEY := KEY_QUOTELEFT    # backtick, matched on the physical key
 const COLORS := {                    # TUNABLE: colour per log kind
 	"round": "#9aa3b2",
 	"player": "#e6e9f0",

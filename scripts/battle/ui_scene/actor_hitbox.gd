@@ -1,6 +1,6 @@
 class_name ActorHitbox
 extends Control
-# Click / spell-drop target for one actor. Reports events; holds no game rules.
+# Click and spell-drop target. Reports the event only.
 
 signal clicked
 signal spell_dropped(definition: SpellDefinition)

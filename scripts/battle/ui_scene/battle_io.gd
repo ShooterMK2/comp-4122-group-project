@@ -1,7 +1,6 @@
 class_name BattleIO
 extends PanelContainer
-# Bottom half. Two periods. Shows/hides parts and reports input. Holds no game rules.
-# There is no Reset button: the board can only be recovered through a deadlock choice.
+# Chanting and Casting layout. No rules. Deadlock is the only board clear.
 
 enum Phase { CHANTING, CASTING, ENEMY }
 

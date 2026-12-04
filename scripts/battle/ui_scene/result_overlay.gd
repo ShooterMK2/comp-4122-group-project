@@ -1,6 +1,5 @@
 class_name ResultOverlay
 extends Control
-# Win / lose screen. Display only.
 
 signal restart_pressed
 

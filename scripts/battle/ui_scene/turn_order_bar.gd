@@ -1,7 +1,6 @@
 class_name TurnOrderBar
 extends PanelContainer
-# Shows the next moves as character icons. The first icon is the actor acting now.
-# When that actor finishes, the row slides left so the next icon takes the front.
+# Icon 0 is acting now. The row slides left when that turn ends.
 
 const ICON_SCENE := preload("res://scenes/battle/ui/character_icon.tscn")
 const ICON_SIZE := Vector2(40, 40)          # TUNABLE

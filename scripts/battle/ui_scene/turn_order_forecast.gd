@@ -1,9 +1,6 @@
 class_name TurnOrderForecast
 extends RefCounted
-# The next N actors for the turn-order bar.
-# The rest of this round comes from state.pending_actors. Later rounds are projected with
-# TODAY's speeds, using the same sort as TurnOrderSystem, so they can still change
-# (Chill, buffs, deaths).
+# Later rounds use current speeds, so Chill, buffs, and deaths can still change them.
 
 
 static func upcoming(state: BattleState, count: int) -> Array[Dictionary]:

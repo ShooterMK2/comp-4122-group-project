@@ -1,6 +1,5 @@
 class_name BoardCell
 extends Button
-# One board cell. Shows a tile, an outline, and accepts fragment drops.
 
 var anchor := Vector2i.ZERO
 var can_drop_cb := Callable()

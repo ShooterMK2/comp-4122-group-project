@@ -1,9 +1,7 @@
 class_name DemoSpellLibrary
 extends RefCounted
-# All 54 spells from spell_and_fragment_design_v2.md (9 per element), 10x10 board revision.
-# Size limits (longest side): Easy <= 3, Medium 3-4, Strong 5-6.
-# Row legend: F I E W L D = required tile of that element, o / * = any tile (fuel / partner),
-# . = don't care, B = Bedrock (treated as a plain Earth tile until that feature exists).
+# Row tokens: F I E W L D = required element, o / * = any tile, . = gap.
+# B is Earth until a Bedrock rule exists.
 
 const E := Elements.Element
 const K := SpellEffect.Kind
@@ -41,8 +39,8 @@ static func _spell(id: StringName, nm: String, rows: Array, base_damage: int,
 	return s
 
 
-# Demo starter deck (30 = RunConfig.SPELL_DECK_SIZE):
-# per element -> even I/II mix + 1 easy-to-cast III (fewest tiles / compact shape).
+# Starter deck, capped at RunConfig.SPELL_DECK_SIZE.
+# Each element: an even I/II mix plus one compact III.
 static func starter_ids() -> Array[StringName]:
 	return [
 		# Fire: I + II×3 + fireball (III, 8 tiles, 4×3)
